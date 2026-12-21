@@ -29,17 +29,20 @@ Django (PythonAnywhere) → Cloudflare Worker (ario-shop-proxy) → n8n (aliabdi
 
 - ایمیل اکانت تأیید شده است.
 - Web app ساخته شده: **Manual configuration**، Python **3.13**.
-- Source code: `/home/n8ncloudflare0325/Ario` (پوشه خالی ساخته شده تا `git clone` داخلش ممکن باشد).
-- Virtualenv: `/home/n8ncloudflare0325/Ario/venv` (هنوز ساخته نشده — بعد از آپلود پروژه ساخته می‌شود).
-- WSGI file (`/var/www/n8ncloudflare0325_pythonanywhere_com_wsgi.py`) — `pa.env` را قبل از بارگذاری تنظیمات می‌خواند (چون `pa.env` بیرون از ریپو است و با `git pull` دست‌نخورده می‌ماند):
+- Source code: `/home/n8ncloudflare0325/Ario` (کلون‌شده از `Ario-Shop`).
+- Virtualenv: `/home/n8ncloudflare0325/Ario/venv` (Python 3.13، ساخته شده و وابستگی‌ها نصب شده).
+- WSGI file (`/var/www/n8ncloudflare0325_pythonanywhere_com_wsgi.py`) — همان فایل [`deploy/pythonanywhere/wsgi.py`](../../deploy/pythonanywhere/wsgi.py) در ریپو است؛ بعد از هر clone فقط با یک `cp` کپی می‌شود (بخش «دیپلوی از گیت‌هاب» پایین‌تر). این فایل سه کار می‌کند: افزودن مسیر ریپو و مسیر `site-packages` ونو به `sys.path` (uWSGI پایتون‌اِنی‌ور خودش را اجرا می‌کند و ونو را به `sys.path` اضافه نمی‌کند)، خواندن `~/pa.env` پیش از بارگذاری تنظیمات (چون `pa.env` بیرون از ریپو است و با `git pull` دست‌نخورده می‌ماند)، و ساخت اپلیکیشن Django:
 
 ```python
 import os
 import sys
 
 path = '/home/n8ncloudflare0325/Ario'
-if path not in sys.path:
-    sys.path.insert(0, path)
+venv_site = '/home/n8ncloudflare0325/Ario/venv/lib/python3.13/site-packages'
+
+for p in (path, venv_site):
+    if p not in sys.path:
+        sys.path.insert(0, p)
 
 os.chdir(path)
 
@@ -59,6 +62,7 @@ application = get_wsgi_application()
 - Static files:
   - `/static/` → `/home/n8ncloudflare0325/Ario/staticfiles`
   - `/media/` → `/home/n8ncloudflare0325/Ario/media`
+  - نکته: بعد از تغییر نگاشت‌ها یا اولین clone، حتماً **Reload** بزنید؛ وگرنه مسیر `/media/` به اپ Django می‌رسد و ۴۰۴ برمی‌گرداند.
 - فایل محیط تولید در `/home/n8ncloudflare0325/pa.env` آماده است (شامل DEBUG=False، SECRET_KEY تولیدی، دامنه جدید، ایمیل و آدرس‌های ورکر جدید).
 
 ---
@@ -86,9 +90,12 @@ python manage.py warm_thumbs        # ساخت تصاویر WebP (پوشه media
 
 # 4) خروج از virtualenv (اختیاری)
 deactivate
+
+# 5) کپی فایل WSGI آماده از ریپو (مسیر ونو و خواندن ~/pa.env در آن هست)
+cp ~/Ario/deploy/pythonanywhere/wsgi.py /var/www/n8ncloudflare0325_pythonanywhere_com_wsgi.py
 ```
 
-سپس در تب **Web** روی **Reload** بزنید.
+سپس در تب **Web** روی **Reload** بزنید (بدون Reload، نگاشت `/media/` و `/static/` فعال نمی‌شود و `/media/...` با ۴۰۴ برمی‌گردد).
 
 > به‌روزرسانی بعدی: `cd ~/Ario && git pull && source venv/bin/activate && pip install -r requirements.txt && python manage.py migrate && python manage.py collectstatic --noinput` و Reload.
 >
