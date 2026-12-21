@@ -1,0 +1,879 @@
+@charset "UTF-8";
+/* ==========================================================================
+   Ario Shop — Motion & Choreography
+   Layer 5 (last) · extends the Atelier Plum tokens; never introduces colours.
+   Principles: compositor-only motion, one orchestrated hero moment, calm
+   functional UI, interruptible overlays, and gentler reduced-motion variants.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Page transitions (cross-document View Transitions, progressive)
+   -------------------------------------------------------------------------- */
+@view-transition { navigation: auto; }
+
+.ar-header { view-transition-name: ar-site-header; }
+.ar-bottomnav { view-transition-name: ar-site-bottomnav; }
+
+::view-transition-old(ar-site-header),
+::view-transition-new(ar-site-header),
+::view-transition-old(ar-site-bottomnav),
+::view-transition-new(ar-site-bottomnav) {
+    animation: none;
+}
+
+::view-transition-old(root) {
+    animation: arVtOut 170ms var(--ease-out) both;
+}
+::view-transition-new(root) {
+    animation: arVtIn 380ms var(--ease-out) both;
+    mix-blend-mode: normal;
+}
+
+@keyframes arVtOut {
+    to { opacity: 0; transform: translate3d(0, -8px, 0) scale(.996); }
+}
+@keyframes arVtIn {
+    from { opacity: 0; transform: translate3d(0, 14px, 0) scale(.996); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* Shared product image: card thumbnail -> product page hero */
+.ar-gallery__slide:first-child img { view-transition-name: ar-product-hero; }
+::view-transition-group(ar-product-hero) {
+    animation-duration: 460ms;
+    animation-timing-function: var(--ease-out);
+}
+
+/* The old per-page fade fights the View Transition snapshot; keep it only
+   in browsers that do not support view transitions. */
+@supports (view-transition-name: root) {
+    .ar-page-content { animation: none; }
+}
+
+/* --------------------------------------------------------------------------
+   2. Hero — one orchestrated entrance (homepage, above the fold)
+   -------------------------------------------------------------------------- */
+.ar-hero .ar-tile--hero .ar-tile__img {
+    animation: arHeroImg var(--t-cinematic) var(--ease-out) both;
+}
+.ar-hero .ar-tile--hero .ar-tile__veil {
+    animation: arHeroVeil 900ms var(--ease-out) both;
+}
+.ar-hero .ar-tile__flag {
+    animation: arHeroFlag 520ms var(--ease-out) 520ms both;
+}
+.ar-hero .ar-tile--hero .ar-tile__eyebrow {
+    animation: arRise 620ms var(--ease-out) 260ms both;
+}
+.ar-hero .ar-tile--hero .ar-tile__title {
+    animation: arRise 760ms var(--ease-out) 340ms both;
+}
+.ar-hero .ar-tile--hero .ar-tile__cta {
+    animation: arRise 620ms var(--ease-out) 600ms both;
+}
+.ar-hero .ar-bento__panel > div:first-child {
+    animation: arRise 700ms var(--ease-out) 360ms both;
+}
+.ar-hero .ar-bento__panel > div:last-child {
+    animation: arRise 700ms var(--ease-out) 500ms both;
+}
+.ar-hero .ar-bento__pair .ar-tile:nth-child(1) {
+    animation: arTileIn 760ms var(--ease-out) 440ms both;
+}
+.ar-hero .ar-bento__pair .ar-tile:nth-child(2) {
+    animation: arTileIn 760ms var(--ease-out) 540ms both;
+}
+
+/* Line-masked headline reveal (inner spans are wrapped in the template) */
+.ar-line {
+    display: block;
+    overflow: hidden;
+    padding-bottom: .1em;
+    margin-bottom: -.1em;
+}
+.ar-line > span {
+    display: block;
+    animation: arLineUp 780ms var(--ease-out) both;
+}
+.ar-line:nth-child(1) > span { animation-delay: 380ms; }
+.ar-line:nth-child(2) > span { animation-delay: 460ms; }
+
+/* The loader holds the timeline until it hands the page over. */
+html.is-preloading .ar-hero *,
+html.is-preloading .ar-hero *::before,
+html.is-preloading .ar-hero *::after {
+    animation-play-state: paused !important;
+}
+
+/* Ambient drift for the plum statement panel rings */
+.ar-bento__panel::before { animation: arOrbitA 16s ease-in-out infinite alternate; }
+.ar-bento__panel::after { animation: arOrbitB 12s ease-in-out infinite alternate; }
+
+@keyframes arHeroImg {
+    from { scale: 1.075; }
+    to   { scale: 1; }
+}
+@keyframes arHeroVeil {
+    from { opacity: .55; }
+    to   { opacity: 1; }
+}
+@keyframes arHeroFlag {
+    from { opacity: 0; transform: translate3d(0, -10px, 0); }
+    to   { opacity: 1; transform: none; }
+}
+@keyframes arLineUp {
+    from { transform: translate3d(0, 112%, 0); }
+    to   { transform: none; }
+}
+@keyframes arRise {
+    from { opacity: 0; transform: translate3d(0, 18px, 0); }
+    to   { opacity: 1; transform: none; }
+}
+@keyframes arTileIn {
+    from { opacity: 0; transform: translate3d(0, 22px, 0) scale(.975); }
+    to   { opacity: 1; transform: none; }
+}
+@keyframes arOrbitA {
+    from { transform: translate3d(0, 0, 0) scale(1); }
+    to   { transform: translate3d(16px, 12px, 0) scale(1.08); }
+}
+@keyframes arOrbitB {
+    from { transform: translate3d(0, 0, 0) scale(1); }
+    to   { transform: translate3d(-10px, 14px, 0) scale(1.12); }
+}
+
+/* --------------------------------------------------------------------------
+   3. Scroll choreography
+   -------------------------------------------------------------------------- */
+.ar-js [data-ar-reveal="head"] {
+    transform: translate3d(0, 18px, 0);
+}
+
+.ar-js [data-ar-reveal="head"] .ar-eyebrow::before {
+    transform: scaleX(0);
+    transform-origin: right center;
+    transition: transform 640ms var(--ease-out) 140ms;
+}
+.ar-js [data-ar-reveal="head"].is-in .ar-eyebrow::before {
+    transform: scaleX(1);
+}
+
+/* Product cards reveal with a short, capped stagger and release their
+   animation afterwards so the hover lift keeps its own fast transition. */
+.ar-js [data-ar-reveal="product"] {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(.985);
+}
+.ar-js [data-ar-reveal="product"].is-in {
+    opacity: 1;
+    transform: none;
+    animation: arCardIn 700ms var(--ease-out) backwards;
+    animation-delay: calc(var(--ar-delay, 0) * 55ms);
+}
+@keyframes arCardIn {
+    from { opacity: 0; transform: translate3d(0, 26px, 0) scale(.985); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* Category arches + editorial tiles get a slightly longer settle */
+.ar-js .ar-cats > .ar-cat.is-in .ar-cat__media {
+    animation: arCatIn 760ms var(--ease-out) backwards;
+    animation-delay: calc(var(--ar-delay, 0) * 80ms);
+}
+@keyframes arCatIn {
+    from { opacity: .4; transform: translate3d(0, 20px, 0) scale(.96); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* --------------------------------------------------------------------------
+   4. Header, navigation ink, compact state, mega panel
+   -------------------------------------------------------------------------- */
+.ar-hdr__nav { position: relative; }
+
+.ar-nav-ink {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 1px;
+    height: 2.5px;
+    border-radius: 3px 3px 0 0;
+    background: linear-gradient(90deg, var(--brand), var(--accent));
+    transform-origin: left center;
+    transform: translateX(var(--ink-x, 0px)) scaleX(var(--ink-w, 0));
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 360ms var(--ease-out), opacity 180ms var(--ease);
+}
+.ar-nav-ink.is-on { opacity: 1; }
+.ar-hdr__nav.has-ink > a.is-active::after { opacity: 0; }
+[data-theme="dark"] .ar-nav-ink { background: linear-gradient(90deg, var(--accent), var(--peach-300)); }
+
+/* Compact header: animate the pieces that used to snap */
+.ar-brand__mark,
+.ar-brand__mark svg,
+.ar-omni,
+.ar-omni__submit,
+.ar-brand__tag {
+    transition:
+        width var(--t-base) var(--ease-out),
+        height var(--t-base) var(--ease-out),
+        max-height var(--t-base) var(--ease-out),
+        margin var(--t-base) var(--ease-out),
+        opacity var(--t-fast) var(--ease),
+        transform var(--t-base) var(--ease-out),
+        border-color var(--t-fast) var(--ease),
+        box-shadow var(--t-fast) var(--ease),
+        background-color var(--t-fast) var(--ease);
+}
+.ar-brand__tag { max-height: 16px; overflow: hidden; }
+.ar-header.is-compact .ar-brand__tag {
+    display: block;
+    max-height: 0;
+    margin-top: 0;
+    opacity: 0;
+    transform: translateY(-3px);
+}
+
+/* Mega menu: panel settles from the trigger; columns cascade in */
+.ar-mega__panel {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(.985);
+    transform-origin: top center;
+    transition: transform 320ms var(--ease-out), opacity 220ms var(--ease-out);
+}
+.ar-mega.is-open .ar-mega__panel { opacity: 1; transform: none; }
+
+.ar-mega.is-open .ar-mega__panel > * {
+    animation: arMegaCol 520ms var(--ease-out) backwards;
+}
+.ar-mega.is-open .ar-mega__panel > :nth-child(1) { animation-delay: 50ms; }
+.ar-mega.is-open .ar-mega__panel > :nth-child(2) { animation-delay: 90ms; }
+.ar-mega.is-open .ar-mega__panel > :nth-child(3) { animation-delay: 130ms; }
+.ar-mega.is-open .ar-mega__panel > :nth-child(4) { animation-delay: 170ms; }
+.ar-mega.is-open .ar-mega__panel > :nth-child(5) { animation-delay: 210ms; }
+.ar-mega.is-open .ar-mega__panel > :nth-child(n+6) { animation-delay: 250ms; }
+
+@keyframes arMegaCol {
+    from { opacity: 0; transform: translate3d(0, 12px, 0); }
+    to   { opacity: 1; transform: none; }
+}
+
+.ar-mega__links a {
+    transition: color var(--t-fast) var(--ease), transform var(--t-base) var(--ease-out);
+}
+.ar-mega__links a:hover {
+    transform: translateX(-4px);
+}
+[dir="ltr"] .ar-mega__links a:hover { transform: translateX(4px); }
+
+/* Theme toggle: sun and moon trade places */
+.ar-themeico__moon,
+.ar-themeico__sun {
+    display: block;
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: opacity 240ms var(--ease), transform 520ms var(--ease-spring);
+}
+.ar-themeico__moon { opacity: 1; transform: rotate(0deg) scale(1); }
+.ar-themeico__sun { opacity: 0; transform: rotate(-90deg) scale(.35); }
+[data-theme="dark"] .ar-themeico__moon { display: block; opacity: 0; transform: rotate(90deg) scale(.35); }
+[data-theme="dark"] .ar-themeico__sun { display: block; opacity: 1; transform: rotate(0deg) scale(1); }
+
+/* --------------------------------------------------------------------------
+   5. Overlays: drawers, search, cart popover, modal, buy bar
+   -------------------------------------------------------------------------- */
+.ar-drawer {
+    transition: transform var(--t-sheet) var(--ease-drawer), visibility var(--t-sheet);
+}
+.ar-overlay { transition: opacity 300ms var(--ease-out), visibility 300ms; }
+
+.ar-drawer.is-open .ar-drawer__head,
+.ar-drawer.is-open .ar-drawer__search,
+.ar-drawer.is-open .ar-drawer__foot {
+    animation: arDrawerFade 440ms var(--ease-out) backwards;
+}
+.ar-drawer.is-open .ar-drawer__search { animation-delay: 70ms; }
+.ar-drawer.is-open .ar-drawer__foot { animation-delay: 130ms; }
+
+.ar-drawer.is-open .ar-mnav > li {
+    animation: arDrawerItem 480ms var(--ease-out) backwards;
+    animation-delay: calc(90ms + var(--i, 0) * 26ms);
+}
+
+/* Cart lines cascade in when the cart panel opens or refreshes. Delays are
+   index-based in CSS so rows fetched into the drawer stagger without JS. */
+.ar-drawer.is-open [data-ar-cart-drawer-list] > .ar-cartline,
+.ar-cartdrop.is-open [data-ar-cart-drawer-list] > .ar-cartline {
+    animation: arDrawerItem 420ms var(--ease-out) backwards;
+}
+.ar-drawer.is-open [data-ar-cart-drawer-list] > .ar-cartline:nth-child(1),
+.ar-cartdrop.is-open [data-ar-cart-drawer-list] > .ar-cartline:nth-child(1) { animation-delay: 80ms; }
+.ar-drawer.is-open [data-ar-cart-drawer-list] > .ar-cartline:nth-child(2),
+.ar-cartdrop.is-open [data-ar-cart-drawer-list] > .ar-cartline:nth-child(2) { animation-delay: 110ms; }
+.ar-drawer.is-open [data-ar-cart-drawer-list] > .ar-cartline:nth-child(3),
+.ar-cartdrop.is-open [data-ar-cart-drawer-list] > .ar-cartline:nth-child(3) { animation-delay: 140ms; }
+.ar-drawer.is-open [data-ar-cart-drawer-list] > .ar-cartline:nth-child(4),
+.ar-cartdrop.is-open [data-ar-cart-drawer-list] > .ar-cartline:nth-child(4) { animation-delay: 170ms; }
+.ar-drawer.is-open [data-ar-cart-drawer-list] > .ar-cartline:nth-child(5),
+.ar-cartdrop.is-open [data-ar-cart-drawer-list] > .ar-cartline:nth-child(5) { animation-delay: 200ms; }
+.ar-drawer.is-open [data-ar-cart-drawer-list] > .ar-cartline:nth-child(n+6),
+.ar-cartdrop.is-open [data-ar-cart-drawer-list] > .ar-cartline:nth-child(n+6) { animation-delay: 230ms; }
+@keyframes arDrawerFade {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+@keyframes arDrawerItem {
+    from { opacity: 0; transform: translate3d(18px, 0, 0); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* Drawer search suggestions must escape the pill */
+.ar-drawer__search { overflow: visible; }
+
+.ar-drawer__close { transition: background-color var(--t-fast), color var(--t-fast), transform 300ms var(--ease-spring); }
+@media (hover: hover) and (pointer: fine) {
+    .ar-drawer__close:hover { transform: rotate(90deg); }
+}
+
+.ar-cartdrop {
+    transition: opacity 220ms var(--ease-out), transform 240ms var(--ease-out), visibility 240ms;
+}
+
+.ar-searchpanel { transition: opacity 280ms var(--ease-out), visibility 280ms; }
+.ar-searchpanel__form {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(.98);
+    transition: transform 420ms var(--ease-out), opacity 260ms var(--ease-out);
+}
+.ar-searchpanel__tags {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+    transition: transform 380ms var(--ease-out) 70ms, opacity 280ms var(--ease-out) 70ms;
+}
+.ar-searchpanel.is-open .ar-searchpanel__form,
+.ar-searchpanel.is-open .ar-searchpanel__tags {
+    opacity: 1;
+    transform: none;
+}
+
+/* Modal scrim + dialog share one duration so the exit never gets cut off */
+.ar-modal { transition: opacity 280ms var(--ease-out), visibility 280ms; }
+.ar-modal__dialog { transition: transform 300ms var(--ease-out); }
+
+/* Mobile sticky buy bar slides from the bottom edge instead of teleporting */
+@media (max-width: 768px) {
+    .ar-buybar {
+        display: flex;
+        visibility: hidden;
+        transform: translate3d(0, 110%, 0);
+        transition: transform 420ms var(--ease-drawer), visibility 420ms;
+    }
+    .ar-buybar.is-visible {
+        display: flex;
+        visibility: visible;
+        transform: none;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   6. Product cards, quick add, buttons, chips
+   -------------------------------------------------------------------------- */
+.ar-product .product-media::after {
+    content: "";
+    position: absolute;
+    inset: -20%;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .26) 50%, transparent 62%);
+    transform: translate3d(-135%, 0, 0);
+    transition: transform 950ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+    .ar-product:hover .product-media::after { transform: translate3d(135%, 0, 0); }
+    .ar-product:hover { transform: translateY(-6px); }
+    .ar-product:hover .product-image,
+    .ar-product:hover .product-image-hover { transform: scale(1.065); }
+}
+.ar-product:active { transform: translateY(-2px) scale(.992); }
+
+/* Keep touch devices free of stuck hover states */
+@media (hover: none) {
+    .ar-product:hover { transform: none; box-shadow: none; }
+    .ar-product:hover .product-image,
+    .ar-product:hover .product-image-hover { transform: none; }
+    .ar-product:hover .product-image-hover { opacity: 0; }
+    .ar-product:focus-within .product-image-hover { opacity: 1; }
+    .ar-tile:hover .ar-tile__img,
+    .ar-cat:hover .ar-cat__media img,
+    .ar-split__story:hover img { transform: none; }
+}
+
+.ar-product .btn-product {
+    transition: background-color var(--t-fast), color var(--t-fast), transform 140ms var(--ease-out);
+}
+.ar-product .btn-product:active { transform: scale(.965); }
+.ar-product .btn-product.is-added { animation: arAddedPop 380ms var(--ease-spring); }
+.ar-product .btn-product.is-added i,
+.ar-btn.is-added i { animation: arCheckPop 300ms var(--ease-spring) both; }
+@keyframes arAddedPop {
+    0% { scale: 1; }
+    40% { scale: 1.045; }
+    100% { scale: 1; }
+}
+@keyframes arCheckPop {
+    from { opacity: 0; scale: .4; }
+    to   { opacity: 1; scale: 1; }
+}
+
+/* Press feedback — quick, no overshoot, on every pressable control */
+.ar-btn {
+    transition:
+        background-color var(--t-base) var(--ease),
+        color var(--t-base) var(--ease),
+        border-color var(--t-base) var(--ease),
+        transform 140ms var(--ease-out),
+        box-shadow var(--t-base) var(--ease);
+}
+.ar-btn:active { transform: translateY(0) scale(.965); transition-duration: 110ms; }
+.ar-btn--outline::after,
+.ar-btn--soft::after,
+.ar-btn--ghost-light::after,
+.ar-btn--link::after { display: none; }
+
+.ar-chip,
+.ar-swatch,
+.ar-size,
+.btn-product-icon,
+.ar-shelf__nav button,
+.ar-suggestion,
+.page-link,
+.ar-page-link {
+    transition: transform 140ms var(--ease-out), background-color var(--t-fast), color var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast);
+}
+.ar-chip:active,
+.ar-swatch:active,
+.ar-size:active,
+.btn-product-icon:active,
+.ar-shelf__nav button:active,
+.page-link:active,
+.ar-page-link:active { transform: scale(.95); }
+
+.ar-swatch.is-active,
+.ar-size.is-active,
+.ar-size:has(input:checked) { animation: arChipPop 280ms var(--ease-spring); }
+@keyframes arChipPop {
+    0% { scale: 1; }
+    45% { scale: 1.07; }
+    100% { scale: 1; }
+}
+
+/* Add-to-cart flight + cart target pulse */
+.ar-fly {
+    position: fixed;
+    z-index: var(--z-toast);
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    box-shadow: var(--sh-2);
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+.ar-fly img { width: 100%; height: 100%; object-fit: cover; }
+
+.is-fly-target { position: relative; }
+.is-fly-target::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: inherit;
+    border: 2px solid var(--accent);
+    pointer-events: none;
+    animation: arRingBurst 560ms var(--ease-out) forwards;
+}
+.ar-cartbtn__icon.is-fly-target::after { border-radius: 50%; }
+.ar-bottomnav .is-fly-target::after { border-radius: 14px; inset: -2px; }
+@keyframes arRingBurst {
+    from { opacity: .9; transform: scale(.7); }
+    to   { opacity: 0; transform: scale(1.45); }
+}
+
+/* --------------------------------------------------------------------------
+   7. Product detail: gallery zoom, entrance, qty, tabs, accordion
+   -------------------------------------------------------------------------- */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .ar-gallery__main .ar-gallery__slide img {
+        transition: transform 560ms var(--ease-out);
+    }
+    .ar-gallery__main.is-zoomed .ar-gallery__slide img {
+        transform: scale(1.65);
+        transform-origin: var(--zx, 50%) var(--zy, 50%);
+        transition-duration: 220ms;
+    }
+}
+
+.ar-gallery__thumb {
+    transition: border-color var(--t-fast), opacity var(--t-fast), transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out);
+}
+.ar-gallery__thumb.is-active {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px -10px rgba(36, 16, 24, .45);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .ar-js .ar-pdp .ar-gallery__main {
+        animation: arPdpMedia 900ms var(--ease-out) backwards;
+    }
+    .ar-js .ar-pdp .ar-buybox > * {
+        animation: arPdpInfo 640ms var(--ease-out) backwards;
+    }
+    .ar-buybox > :nth-child(1) { animation-delay: 60ms; }
+    .ar-buybox > :nth-child(2) { animation-delay: 100ms; }
+    .ar-buybox > :nth-child(3) { animation-delay: 140ms; }
+    .ar-buybox > :nth-child(4) { animation-delay: 180ms; }
+    .ar-buybox > :nth-child(5) { animation-delay: 220ms; }
+    .ar-buybox > :nth-child(6) { animation-delay: 260ms; }
+    .ar-buybox > :nth-child(7) { animation-delay: 300ms; }
+    .ar-buybox > :nth-child(8) { animation-delay: 330ms; }
+    .ar-buybox > :nth-child(n+9) { animation-delay: 360ms; }
+}
+@keyframes arPdpMedia {
+    from { opacity: .35; transform: translate3d(0, 16px, 0) scale(.985); }
+    to   { opacity: 1; transform: none; }
+}
+@keyframes arPdpInfo {
+    from { opacity: 0; transform: translate3d(0, 14px, 0); }
+    to   { opacity: 1; transform: none; }
+}
+
+.ar-qty input.is-bump { animation: arQtyPop 260ms var(--ease-spring); }
+@keyframes arQtyPop {
+    0% { scale: 1; }
+    45% { scale: 1.16; }
+    100% { scale: 1; }
+}
+
+.ar-panel.is-active { animation: arPanelIn 260ms var(--ease-out) both; }
+@keyframes arPanelIn {
+    from { opacity: 0; transform: translate3d(0, 6px, 0); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* Native <details> accordions: smooth height in supporting browsers */
+@supports selector(::details-content) {
+    :root { interpolate-size: allow-keywords; }
+    .ar-acc::details-content {
+        block-size: 0;
+        overflow: hidden;
+        transition: block-size var(--t-base) var(--ease-out), content-visibility var(--t-base) allow-discrete;
+    }
+    .ar-acc[open]::details-content { block-size: auto; }
+}
+
+/* Cart / wishlist row exit + loading states */
+.ar-plp__main { transition: opacity var(--t-base) var(--ease-out); }
+[data-ar-cart-panel] { transition: opacity var(--t-base) var(--ease-out); }
+[data-ar-cart-panel][aria-busy="true"] { opacity: .55; }
+
+/* --------------------------------------------------------------------------
+   8. Countdown, toasts, back-to-top progress, marquee pause
+   -------------------------------------------------------------------------- */
+.ar-count__num { display: inline-block; }
+.ar-count__num.is-tick { animation: arTick 260ms var(--ease-out); }
+@keyframes arTick {
+    from { opacity: .2; transform: translate3d(0, 32%, 0); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* Toasts use transitions, not keyframes, so rapid triggers retarget cleanly */
+.ar-toast {
+    animation: none !important;
+    opacity: 0;
+    transform: translate3d(0, -12px, 0) scale(.98);
+    transition: opacity 220ms var(--ease-out), transform 280ms var(--ease-out);
+}
+.ar-toast.is-in { opacity: 1; transform: none; }
+.ar-toast.is-leaving {
+    animation: none !important;
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) scale(.98);
+    transition-duration: 180ms;
+}
+.ar-toast__icon { transition: transform 360ms var(--ease-spring); }
+.ar-toast.is-in .ar-toast__icon { animation: arToastIcon 420ms var(--ease-spring) backwards; }
+@keyframes arToastIcon {
+    from { opacity: 0; scale: .6; }
+    to   { opacity: 1; scale: 1; }
+}
+@media (max-width: 768px) {
+    .ar-toast { transform: translate3d(0, 16px, 0) scale(.98); }
+    .ar-toast.is-in { transform: none; }
+    .ar-toast.is-leaving { transform: translate3d(0, 12px, 0) scale(.98); }
+}
+
+/* Circular reading progress around the back-to-top button */
+#scroll-top::before {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    background: conic-gradient(var(--accent) calc(var(--ar-progress, 0) * 1%), transparent 0);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+    opacity: .9;
+    pointer-events: none;
+}
+#scroll-top i { transition: transform 260ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+    #scroll-top:hover i { transform: translateY(-2px); }
+}
+
+/* Marquee: explicit, keyboard-reachable pause (WCAG 2.2.2) */
+.ar-marquee__pause {
+    position: absolute;
+    z-index: 3;
+    top: 50%;
+    inset-inline-end: 8px;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-2);
+    transform: translateY(-50%);
+    opacity: 0;
+    transition: opacity var(--t-fast) var(--ease), transform 180ms var(--ease-out), background-color var(--t-fast), color var(--t-fast);
+}
+.ar-marquee__pause svg { width: 11px; height: 11px; fill: currentColor; }
+.ar-marquee__pause .ar-pause-play { display: none; }
+.ar-marquee__pause[aria-pressed="true"] .ar-pause-bars { display: none; }
+.ar-marquee__pause[aria-pressed="true"] .ar-pause-play { display: block; }
+.ar-marquee:hover .ar-marquee__pause,
+.ar-marquee:focus-within .ar-marquee__pause,
+.ar-marquee__pause:focus-visible { opacity: 1; }
+@media (hover: none) {
+    .ar-marquee__pause { opacity: 1; }
+}
+.ar-marquee.is-paused .ar-marquee__track { animation-play-state: paused; }
+
+/* Shipping progress uses transform, not width */
+.ar-ship__bar span {
+    width: 100%;
+    transform: scaleX(var(--ar-progress-ratio, 0));
+    transform-origin: right center;
+    transition: transform var(--t-slow) var(--ease-out);
+}
+[dir="ltr"] .ar-ship__bar span { transform-origin: left center; }
+
+/* Bump uses the individual `scale` property so badge translateX survives */
+.is-bump { animation: arBumpScale 280ms var(--ease-spring); }
+@keyframes arBumpScale {
+    0% { scale: 1; }
+    45% { scale: 1.28; }
+    100% { scale: 1; }
+}
+
+/* --------------------------------------------------------------------------
+   9. Form focus, touch targets, scroll padding
+   -------------------------------------------------------------------------- */
+.ar-drawer__search:focus-within,
+.ar-searchpanel__form:focus-within,
+.ar-qty:focus-within,
+.ar-subscribe__field:focus-within,
+.ar-newsletter__form:focus-within {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 14%, transparent);
+}
+[data-theme="dark"] .ar-drawer__search:focus-within,
+[data-theme="dark"] .ar-searchpanel__form:focus-within,
+[data-theme="dark"] .ar-qty:focus-within,
+[data-theme="dark"] .ar-subscribe__field:focus-within,
+[data-theme="dark"] .ar-newsletter__form:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+@media (max-width: 768px) {
+    html { scroll-padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+    body:has(.ar-buybar) { scroll-padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+}
+
+@media (pointer: coarse) {
+    .ar-qty button { min-width: 44px; min-height: 44px; }
+    .ar-socials a { width: 44px; height: 44px; }
+    .ar-modal__close { width: 44px; height: 44px; }
+    .ar-cartrow__remove { min-width: 44px; min-height: 44px; }
+    .ar-mnav a,
+    .ar-mnav__row { min-height: 46px; }
+}
+
+/* Sliding tab pill — one surface travels between tabs instead of each tab
+   snapping its own background. Geometry is written by initTabInk(). */
+.ar-tabs--ink {
+    position: relative;
+    isolation: isolate;
+}
+.ar-tabs--ink > .ar-tab {
+    position: relative;
+    z-index: 1;
+    background: transparent;
+    box-shadow: none;
+}
+.ar-tabs--ink > .ar-tab:hover,
+.ar-tabs--ink > .ar-tab[aria-selected="true"],
+.ar-tabs--ink > .ar-tab.is-active {
+    background: transparent;
+    box-shadow: none;
+}
+.ar-tabs--ink::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    width: var(--ar-pill-w, 0px);
+    height: var(--ar-pill-h, 0px);
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    box-shadow: var(--sh-1);
+    transform: translate(var(--ar-pill-x, 0px), var(--ar-pill-y, 0px));
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform;
+}
+.ar-tabs--ink.is-pilled::before {
+    opacity: 1;
+    transition:
+        transform var(--t-pop) var(--ease-spring-soft),
+        width var(--t-pop) var(--ease-out),
+        height var(--t-fast) var(--ease-out),
+        opacity var(--t-fast) linear;
+}
+
+/* --------------------------------------------------------------------------
+   10. Reduced motion — gentler, not zero
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+
+    /* No movement-based entrances */
+    .ar-hero .ar-tile--hero .ar-tile__img,
+    .ar-hero .ar-tile--hero .ar-tile__veil,
+    .ar-hero .ar-tile__flag,
+    .ar-hero .ar-tile--hero .ar-tile__eyebrow,
+    .ar-hero .ar-tile--hero .ar-tile__title,
+    .ar-hero .ar-tile--hero .ar-tile__cta,
+    .ar-hero .ar-bento__panel > div,
+    .ar-hero .ar-bento__pair .ar-tile,
+    .ar-line > span,
+    .ar-bento__panel::before,
+    .ar-bento__panel::after,
+    .ar-js .ar-pdp .ar-gallery__main,
+    .ar-js .ar-pdp .ar-buybox > *,
+    .ar-drawer.is-open .ar-mnav > li,
+    .ar-drawer.is-open [data-ar-cart-drawer-list] > .ar-cartline,
+    .ar-cartdrop.is-open [data-ar-cart-drawer-list] > .ar-cartline,
+    .ar-drawer.is-open .ar-drawer__head,
+    .ar-drawer.is-open .ar-drawer__search,
+    .ar-drawer.is-open .ar-drawer__foot,
+    .ar-mega.is-open .ar-mega__panel > *,
+    .ar-js .ar-cats > .ar-cat.is-in .ar-cat__media,
+    .ar-js [data-ar-reveal="product"].is-in,
+    .ar-product .btn-product.is-added,
+    .ar-product .btn-product.is-added i,
+    .ar-btn.is-added i,
+    .ar-swatch.is-active,
+    .ar-size.is-active,
+    .ar-size:has(input:checked),
+    .ar-qty input.is-bump,
+    .ar-count__num.is-tick,
+    .ar-toast.is-in .ar-toast__icon,
+    .ar-panel.is-active,
+    .ar-preloader__glow,
+    .ar-preloader__ring,
+    .ar-preloader__glyph,
+    .ar-preloader__word span {
+        animation: none !important;
+    }
+
+    .ar-js [data-ar-reveal="head"] .ar-eyebrow::before { transform: none; transition: none; }
+
+    /* Overlays appear without sliding */
+    .ar-drawer,
+    .ar-cartdrop,
+    .ar-mega,
+    .ar-mega__panel,
+    .ar-modal,
+    .ar-modal__dialog,
+    .ar-searchpanel,
+    .ar-searchpanel__form,
+    .ar-searchpanel__tags,
+    .ar-buybar,
+    .ar-overlay {
+        transition-duration: 1ms !important;
+    }
+    .ar-drawer,
+    .ar-cartdrop,
+    .ar-mega,
+    .ar-mega__panel,
+    .ar-modal__dialog,
+    .ar-searchpanel__form,
+    .ar-searchpanel__tags,
+    .ar-buybar { transform: none !important; }
+    .ar-searchpanel__form,
+    .ar-searchpanel__tags { opacity: 1; }
+
+    /* Hover/press feedback keeps colour, drops scale and lift */
+    .ar-btn,
+    .ar-chip,
+    .ar-swatch,
+    .ar-size,
+    .btn-product-icon,
+    .ar-shelf__nav button,
+    .page-link,
+    .ar-page-link,
+    .ar-product,
+    .ar-product .product-image,
+    .ar-product .product-image-hover,
+    .ar-tile__img,
+    .ar-cat__media img,
+    .ar-split__story img,
+    .ar-gallery__slide img,
+    .ar-gallery__thumb,
+    .ar-tile__cta i,
+    #scroll-top i {
+        transition-property: opacity, background-color, color, border-color, box-shadow !important;
+    }
+    .ar-btn:hover,
+    .ar-btn:active,
+    .ar-product:hover,
+    .ar-product:active,
+    .ar-chip:active,
+    .ar-swatch:active,
+    .ar-size:active,
+    .btn-product-icon:active,
+    .ar-shelf__nav button:active,
+    .page-link:active,
+    .ar-page-link:active { transform: none !important; }
+
+    /* Marquee is static; no pause control needed */
+    .ar-marquee__track,
+    .ar-brandrail__track { animation: none !important; transform: none !important; }
+    .ar-marquee__pause { display: none; }
+
+    /* Toasts: gentle opacity only */
+    .ar-toast,
+    .ar-toast.is-leaving { transform: none !important; transition-duration: 120ms !important; }
+
+    .ar-nav-ink { transition: none; }
+    .ar-tabs--ink.is-pilled::before { transition-property: opacity !important; transition-duration: 1ms !important; }
+    .ar-fly { display: none; }
+    .ar-product .product-media::after { display: none; }
+    .ar-gallery__main .ar-gallery__slide img { transform: none !important; }
+
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) { animation: none !important; }
+}

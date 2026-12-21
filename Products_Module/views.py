@@ -509,7 +509,7 @@ def search_products(request):
     return render(request, 'products/product_list.html', context)
 
 
-@ratelimit(key='ip', rate='60/m', block=True)
+@ratelimit(key='ip', rate='300/m', block=True)
 def suggest_products(request):
     """پیشنهاد زندهٔ جستجو (محصول + دسته) برای فیلدهای جستجو."""
     query = ' '.join(request.GET.get('q', '').split())[:60]

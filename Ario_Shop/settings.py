@@ -41,6 +41,7 @@ if not SECRET_KEY:
 
 # PythonAnywhere domains (kept in both ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS)
 _PYTHONANYWHERE_HOSTS = [
+    'n8ncloudflare0325.pythonanywhere.com',
     'ariaabdii.pythonanywhere.com',
     'aryaabdi.pythonanywhere.com',
     'arya0325.pythonanywhere.com',
@@ -65,7 +66,7 @@ for _pa_host in _PYTHONANYWHERE_HOSTS:
 # Pinning it prevents the extra PythonAnywhere hostnames from being indexed
 # as duplicate sites. Override with SITE_BASE_URL when a custom domain is added.
 SITE_BASE_URL = os.environ.get(
-    'SITE_BASE_URL', 'https://aryaabdishop.pythonanywhere.com'
+    'SITE_BASE_URL', 'https://n8ncloudflare0325.pythonanywhere.com'
 ).rstrip('/')
 
 # Application definition
@@ -93,6 +94,7 @@ MIDDLEWARE = [
     # Security middleware - order matters!
     'django.middleware.security.SecurityMiddleware',
     'django.middleware.gzip.GZipMiddleware',
+    'Core_Module.middleware.SecurityHeadersMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -100,6 +102,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Must stay last: caches anonymous HTML after every other middleware ran.
+    'Core_Module.page_cache.PageCacheMiddleware',
 ]
 
 ROOT_URLCONF = 'Ario_Shop.urls'
@@ -133,14 +137,38 @@ WSGI_APPLICATION = 'Ario_Shop.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        # Optional external database path; keeps the live DB outside the repo.
-        'NAME': Path(os.environ['DB_PATH']) if os.environ.get('DB_PATH') else BASE_DIR / 'db.sqlite3',
-        'OPTIONS': {'timeout': 20},
+# Engine is env-driven so the same codebase runs on SQLite (local quick dev /
+# PythonAnywhere free tier) and PostgreSQL (benchmarking / production).
+#   DB_ENGINE=sqlite3   (default) -> db.sqlite3 or DB_PATH
+#   DB_ENGINE=postgresql          -> DB_NAME / DB_USER / DB_PASSWORD / DB_HOST / DB_PORT
+DB_ENGINE = os.environ.get('DB_ENGINE', 'sqlite3').strip().lower()
+
+if DB_ENGINE in ('postgres', 'postgresql', 'pg'):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ.get('DB_NAME', 'ario_shop'),
+            'USER': os.environ.get('DB_USER', 'ario'),
+            'PASSWORD': os.environ.get('DB_PASSWORD', ''),
+            'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
+            'PORT': os.environ.get('DB_PORT', '5432'),
+            # Reuse connections for a while (threaded server benefits a lot).
+            'CONN_MAX_AGE': int(os.environ.get('DB_CONN_MAX_AGE', '60')),
+            'CONN_HEALTH_CHECKS': True,
+            'OPTIONS': {
+                'connect_timeout': int(os.environ.get('DB_CONNECT_TIMEOUT', '5')),
+            },
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            # Optional external database path; keeps the live DB outside the repo.
+            'NAME': Path(os.environ['DB_PATH']) if os.environ.get('DB_PATH') else BASE_DIR / 'db.sqlite3',
+            'OPTIONS': {'timeout': 20},
+        }
+    }
 
 # Cache configuration - use Redis in production, LocMem for development
 CACHES = {
@@ -149,7 +177,8 @@ CACHES = {
         'LOCATION': 'unique-snowflake',
         'KEY_PREFIX': 'ario',
         'OPTIONS': {
-            'MAX_ENTRIES': 1000,
+            # ~100 KB per cached HTML page; keep worst-case memory bounded.
+            'MAX_ENTRIES': 300,
         }
     }
 }
@@ -345,6 +374,9 @@ else:
 # Rate limiting configuration using django-ratelimit
 RATELIMIT_USE_CACHE = 'default'
 RATELIMIT_CACHE_PREFIX = 'rl'
+
+# Full-page cache for anonymous visitors (Core_Module.page_cache)
+PAGE_CACHE_TTL = int(os.environ.get('PAGE_CACHE_TTL', '120'))
 
 # =============================================================================
 # SESSION SETTINGS

@@ -1,0 +1,46 @@
+# فهرست مستندات آریو شاپ
+
+راهنمای اصلی پروژه و شروع سریع در [`README.md`](../README.md) قرار دارد. این فهرست همه مستندات موجود در `docs/` و مستندات مرتبط خارج از آن را معرفی می‌کند.
+
+## مستندات فنی
+
+| سند | توضیح | وضعیت |
+|---|---|---|
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | معماری ماژول‌ها، لایه‌ها، جریان داده (سبد، تخفیف، احراز هویت)، کش، امنیت و تگ‌های سفارشی | پایه (خرداد ۱۴۰۵) — تغییرات جدیدتر در یادداشت بالای سند |
+| [`API.md`](API.md) | مسیرها، ویوها، پارامترها و رفتار هر endpoint | پایه (خرداد ۱۴۰۵) — endpointهای جدیدتر در یادداشت بالای سند |
+| [`MODELS.md`](MODELS.md) | مدل‌های داده، فیلدها، روابط و متدها | پایه |
+| [`CONVENTIONS.md`](CONVENTIONS.md) | قوانین کدنویسی، نام‌گذاری، ساختار ماژول، کش و امنیت | پایه |
+| [`frontend-structure.md`](frontend-structure.md) | ساختار قالب‌ها، فایل‌های استاتیک، JS و CSS | به‌روز |
+| [`ROADMAP.md`](ROADMAP.md) | نقشه راه توسعه فازهای بعدی | تاریخی — یادداشت به‌روزرسانی در بالای سند |
+| [`AGENTS.md`](AGENTS.md) | راهنمای دستیارهای هوش مصنوعی برای کار روی پروژه | پایه — برخی جزئیات نسخه/مسیر اصلاح شده |
+| [`SETUP_AND_TESTING_GUIDE.txt`](SETUP_AND_TESTING_GUIDE.txt) | راهنمای گام‌به‌گام راه‌اندازی n8n، ایمپورت ورک‌فلو و تست احراز هویت ایمیلی | تاریخی — برای استقرار فعلی از `GO-LIVE.md` استفاده کنید |
+| [`n8n_django_auth_guide.md`](n8n_django_auth_guide.md) | راهنمای جامع پیاده‌سازی احراز هویت ایمیلی با n8n و Django | تاریخی — بخشی از آن معماری اولیه API را توصیف می‌کند |
+
+## استقرار و n8n
+
+| سند | توضیح |
+|---|---|
+| [`deployment/README.md`](deployment/README.md) | یادداشت کوتاه استقرار و لینک‌ها به فایل‌های deploy |
+| [`../n8n/proxy-setup/GO-LIVE.md`](../n8n/proxy-setup/GO-LIVE.md) | راهنمای به‌روز go-live: دامنه PythonAnywhere، Cloudflare Worker، n8n و ربات تلگرام |
+| [`../n8n/proxy-setup/worker.js`](../n8n/proxy-setup/worker.js) | سورس Cloudflare Worker (پروکسی Django به n8n) |
+| [`../env.example`](../env.example) | الگوی متغیرهای محیطی تولید |
+
+## گزارش‌ها
+
+| سند | توضیح |
+|---|---|
+| [`reports/BENCHMARK_REPORT.md`](reports/BENCHMARK_REPORT.md) | گزارش بنچمارک، تست و بهینه‌سازی (آذر ۱۴۰۵): نتایج قبل/بعد عملکرد، انتقال به PostgreSQL، امنیت، دسترسی‌پذیری، سئو و توصیه‌های باقی‌مانده |
+| [`reports/security_audit_report.md`](reports/security_audit_report.md) | گزارش آدیت امنیتی (ژوئن ۲۰۲۶، تاریخی): ۴۳ یافته و اصلاحات انجام‌شده |
+
+## آرشیو (تاریخی — نگهداری نمی‌شود)
+
+| سند | توضیح | دلیل آرشیو |
+|---|---|---|
+| [`archive/AUDIT_REPORT.txt`](archive/AUDIT_REPORT.txt) | آدیت جامع اولیه (ژوئن ۲۰۲۶) | با `reports/security_audit_report.md` و `reports/BENCHMARK_REPORT.md` جایگزین شده است |
+| [`archive/telegram_order_notification.md`](archive/telegram_order_notification.md) | راهنمای اولیه پیاده‌سازی اعلان تلگرام سفارش | مربوط به اکانت و توکن‌های قدیمی n8n؛ نسخه فعلی در `GO-LIVE.md` است |
+| [`archive/persian_calendar_implementation.md`](archive/persian_calendar_implementation.md) | پلن پیاده‌سازی تقویم شمسی | پیاده‌سازی کامل شده است (`Core_Module/templatetags/jalali_tags.py` و ویجت‌های ادمین) |
+| [`archive/n8n-auth-email-workflow.json`](archive/n8n-auth-email-workflow.json) | خروجی قدیمی ورک‌فلوی n8n «آریو شاپ - ایمیل احراز هویت» | ورک‌فلوی فعلی در n8n Cloud با نام «Ario Shop - Automation» جایگزین آن شده است |
+
+## بازگشت
+
+- [`README.md`](../README.md) — معرفی پروژه، اجرای لوکال و استقرار

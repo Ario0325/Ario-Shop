@@ -25,7 +25,7 @@
     <div class="ar-hero">
         <div class="ar-bento">
 
-            <a class="ar-tile ar-tile--hero ar-bento__main" href="{% url 'products:list' %}" data-ar-reveal>
+            <a class="ar-tile ar-tile--hero ar-bento__main" href="{% url 'products:list' %}">
                 <img class="ar-tile__img"
                      src="{% static 'assets/images/v2/hero-main.webp' %}"
                      srcset="{% static 'assets/images/v2/hero-main-640.webp' %} 640w, {% static 'assets/images/v2/hero-main.webp' %} 778w"
@@ -36,12 +36,15 @@
                 <span class="ar-tile__flag"><i class="icon-star" aria-hidden="true"></i> کالکشن ۱۴۰۵</span>
                 <span class="ar-tile__body">
                     <span class="ar-tile__eyebrow">فصل تازه، رنگ تازه</span>
-                    <h1 class="ar-tile__title">لطافت آلویی،<br>در هر تار و پود</h1>
+                    <h1 class="ar-tile__title">
+                        <span class="ar-line"><span>لطافت آلویی،</span></span>
+                        <span class="ar-line"><span>در هر تار و پود</span></span>
+                    </h1>
                     <span class="ar-tile__cta">دیدن کالکشن <i class="icon-long-arrow-left" aria-hidden="true"></i></span>
                 </span>
             </a>
 
-            <div class="ar-bento__panel" data-ar-reveal data-ar-delay="1">
+            <div class="ar-bento__panel">
                 <div>
                     <span class="ar-tile__eyebrow">چرا آریو شاپ؟</span>
                     <h2 class="ar-bento__title">انتخابی که <em>شبیه شماست</em></h2>
@@ -58,15 +61,15 @@
                         <a class="ar-btn ar-btn--ghost-light" href="{% url 'AboutUs_Module:about' %}">قصه آریو</a>
                     </div>
                     <div class="ar-bento__meta">
-                        <div class="ar-bento__stat"><b>+۱۲۰۰</b><span>محصول منتخب</span></div>
-                        <div class="ar-bento__stat"><b>+۸۵۰۰</b><span>مشتری راضی</span></div>
+                        <div class="ar-bento__stat"><b data-ar-countup="1200">+۱۲۰۰</b><span>محصول منتخب</span></div>
+                        <div class="ar-bento__stat"><b data-ar-countup="8500">+۸۵۰۰</b><span>مشتری راضی</span></div>
                         <div class="ar-bento__stat"><b>۷ روز</b><span>ضمانت بازگشت</span></div>
                     </div>
                 </div>
             </div>
 
             <div class="ar-bento__pair">
-                <a class="ar-tile" href="{% url 'products:list' %}" data-ar-reveal data-ar-delay="2">
+                <a class="ar-tile" href="{% url 'products:list' %}">
                     <img class="ar-tile__img" src="{% static 'assets/images/v2/bento-edit.webp' %}"
                          alt="کالکشن کیف و اکسسوری" width="370" height="320" loading="lazy" decoding="async">
                     <span class="ar-tile__veil" aria-hidden="true"></span>
@@ -75,7 +78,7 @@
                         <span class="ar-tile__title">جزئیاتِ تمام‌کننده</span>
                     </span>
                 </a>
-                <a class="ar-tile" href="{% url 'products:list' %}" data-ar-reveal data-ar-delay="3">
+                <a class="ar-tile" href="{% url 'products:list' %}">
                     <img class="ar-tile__img" src="{% static 'assets/images/v2/bento-wide.webp' %}"
                          alt="پیشنهادهای ویژه آریو شاپ" width="280" height="280" loading="lazy" decoding="async">
                     <span class="ar-tile__veil" aria-hidden="true"></span>
@@ -102,6 +105,12 @@
         <span class="ar-marquee__item" aria-hidden="true"><i class="icon-certificate" aria-hidden="true"></i> ضمانت اصالت و کیفیت همه کالاها</span>
         <span class="ar-marquee__item" aria-hidden="true"><i class="icon-headphones" aria-hidden="true"></i> پشتیبانی واقعی، هر روز ۹ تا ۲۱</span>
     </div>
+    <button class="ar-marquee__pause" type="button" data-ar-marquee-toggle aria-pressed="false" aria-label="توقف نوار اطلاع‌رسانی">
+        <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+            <path class="ar-pause-bars" d="M3 1.6h2.1v8.8H3zM6.9 1.6H9v8.8H6.9z"/>
+            <path class="ar-pause-play" d="M3.2 1.5L10 6l-6.8 4.5z"/>
+        </svg>
+    </button>
 </div>
 
 <!-- ══ دسته‌بندی‌ها ════════════════════════════════════════════════════════ -->

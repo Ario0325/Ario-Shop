@@ -1,3 +1,4 @@
+# Python
 __pycache__/
 *.py[cod]
 *.pyo
@@ -7,19 +8,28 @@ dist/
 build/
 *.egg
 
+# Environments & secrets
+.venv/
 .env
 .env.*
 !.env.example
 
+# Databases: db.sqlite3 is the deployment data snapshot and is tracked on purpose
 *.sqlite3
+!db.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
 db.json
 
+# Django collected static (rebuilt with collectstatic on deploy)
 staticfiles/
 *.log
 
 # media is tracked on purpose: PythonAnywhere serves it via the /media/ mapping
 # generated WebP thumbnails are rebuilt with `manage.py warm_thumbs`
 media/thumbs/
+
+# Editors / OS
 .vscode/
 .idea/
 *.swp
@@ -28,29 +38,25 @@ media/thumbs/
 Thumbs.db
 .DS_Store
 
-.mimocode/
+# Local QA screenshots and benchmark artifacts (not needed in the repo)
+_shots/
+tools/benchmark/results/
+tools/benchmark/shots/
 session-*.md
-
-docs/
-n8n/*
-!n8n/proxy-setup/
-*.md
-!README.md
-!SKILL.md
-!n8n/proxy-setup/Final.md
-!n8n/proxy-setup/n8n-project-context.md
-!n8n/proxy-setup/Telegram-Setup.md
-!n8n/proxy-setup/GO-LIVE.md
-
+promt.txt
 *.bak
 *.tmp
-.wrangler/
 debug_*.py
-promt.txt
 
-# local design QA screenshots (tools/*_shots.py output)
-_shots/
+# n8n: only the proxy setup folder is part of the repo
+n8n/*
+!n8n/proxy-setup/
 
-# SQLite WAL side files
-*.sqlite3-wal
-*.sqlite3-shm
+# Cloudflare wrangler local state
+.wrangler/
+
+# AI agent tooling (local only)
+.agents/
+.claude/
+skills-lock.json
+.workbuddy-ai/

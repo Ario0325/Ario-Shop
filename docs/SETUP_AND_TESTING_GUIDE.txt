@@ -1,0 +1,435 @@
+================================================================================
+  Ario Shop - Email Authentication with n8n
+  Complete Setup, Configuration & Testing Guide
+================================================================================
+
+NOTE (historical document, June 2026): this guide describes the original
+local n8n setup (localhost:5678, hardcoded defaults in settings.py).
+The current implementation reads every webhook from environment variables,
+uses the Cloudflare Worker proxy and n8n Cloud. For the current go-live
+procedure see n8n/proxy-setup/GO-LIVE.md. The workflow JSON referenced
+below now lives in docs/archive/n8n-auth-email-workflow.json.
+================================================================================
+
+TABLE OF CONTENTS
+-----------------
+  1. Prerequisites
+  2. Install & Run n8n
+  3. Import the Workflow in n8n
+  4. Configure SMTP Credentials in n8n
+  5. Activate the Workflow
+  6. Django Configuration
+  7. Run Migrations
+  8. Start the Django Server
+  9. Testing the System
+  10. Troubleshooting
+  11. Optional: Scheduled Cleanup
+
+================================================================================
+1. PREREQUISITES
+================================================================================
+
+Make sure you have the following installed:
+
+  - Python 3.10+ (already installed - project uses Django 6.0)
+  - Docker (for running n8n) OR npx (Node.js)
+  - A Gmail account with App Password enabled (for sending emails)
+  - The project dependencies are already in requirements.txt (requests is included)
+
+================================================================================
+2. INSTALL & RUN n8n
+================================================================================
+
+Option A: Run with Docker (Recommended)
+----------------------------------------
+
+  Open a terminal and run:
+
+    docker run -it --rm --name n8n -p 5678:5678 -v ~/.n8n:/home/node/.n8n n8nio/n8n
+
+  This will:
+    - Download the n8n image (first time only)
+    - Start n8n on http://localhost:5678
+    - Persist data in ~/.n8n
+
+  To run in background (detached mode):
+
+    docker run -d --name n8n -p 5678:5678 -v ~/.n8n:/home/node/.n8n n8nio/n8n
+
+Option B: Run with npx (No Docker needed)
+------------------------------------------
+
+  Make sure Node.js 18+ is installed, then:
+
+    npx n8n
+
+  n8n will start at http://localhost:5678
+
+Option C: Docker Compose (if you prefer)
+-----------------------------------------
+
+  Create a file named docker-compose.yml in any folder:
+
+    version: "3"
+    services:
+      n8n:
+        image: n8nio/n8n
+        restart: always
+        ports:
+          - "5678:5678"
+        volumes:
+          - ~/.n8n:/home/node/.n8n
+        environment:
+          - N8N_BASIC_AUTH_ACTIVE=true
+          - N8N_BASIC_AUTH_USER=admin
+          - N8N_BASIC_AUTH_PASSWORD=yourpassword
+
+  Then run:
+
+    docker-compose up -d
+
+After starting n8n, open your browser and go to:
+
+  http://localhost:5678
+
+You should see the n8n dashboard. Create an owner account if prompted.
+
+================================================================================
+3. IMPORT THE WORKFLOW IN n8n
+================================================================================
+
+  1. Open http://localhost:5678 in your browser
+  2. Click the "+" button (or "Create Workflow") in the top-right
+  3. Click the "..." menu (three dots) in the top-right
+  4. Select "Import from File"
+  5. Browse to your project folder and select:
+
+       docs/archive/n8n-auth-email-workflow.json
+
+  6. The workflow will load with all 8 nodes visible
+  7. You should see the flow:
+
+       Auth Webhook -> Normalize Auth Payload -> Route Auth Event
+                                                    |
+                                        +-----------+-----------+
+                                        |                       |
+                              Send Verification Email   Send Password Reset Email
+                                        |                       |
+                                  Respond Success        Respond Reset Success
+
+================================================================================
+4. CONFIGURE SMTP CREDENTIALS IN n8n
+================================================================================
+
+You need to set up SMTP so n8n can send emails through your Gmail account.
+
+Step 1: Create a Gmail App Password
+-------------------------------------
+
+  1. Go to https://myaccount.google.com/apppasswords
+  2. Sign in with your Gmail account
+  3. Select "Mail" as the app and "Other" as the device
+  4. Name it "n8n" and click Generate
+  5. Copy the 16-character password (e.g., "abcd efgh ijkl mnop")
+     NOTE: This is NOT your regular Gmail password
+
+Step 2: Add SMTP Credential in n8n
+------------------------------------
+
+  1. In the imported workflow, click on the "Send Verification Email" node
+  2. In the right panel, find "Credentials" section
+  3. Click "Create New Credential"
+  4. Select "SMTP" as the credential type
+  5. Fill in the following fields:
+
+       Host:       smtp.gmail.com
+       Port:       587
+       Security:   STARTTLS
+       User:       your-gmail@gmail.com
+       Password:   (the 16-char App Password from Step 1)
+
+  6. Click "Save" to save the credential
+  7. Click "Test Connection" to verify it works
+  8. Click "Back to Workflow" to go back
+
+Step 3: Apply the same credential to the other email node
+----------------------------------------------------------
+
+  1. Click on the "Send Password Reset Email" node
+  2. In the Credentials dropdown, select the same SMTP credential you just created
+  3. Save
+
+Step 4: Update the sender email (optional)
+-------------------------------------------
+
+  Both email nodes currently send from "noreply@arioshop.ir".
+  You can change this to your Gmail address if you want:
+    - Click each email node
+    - Change "From Email" to your-gmail@gmail.com
+
+================================================================================
+5. ACTIVATE THE WORKFLOW
+================================================================================
+
+  1. In the workflow editor, find the "Active" toggle in the top-right
+  2. Turn it ON (it should turn green/blue)
+  3. The workflow is now listening for webhook requests
+
+  IMPORTANT: The workflow MUST be active for Django to send emails through it.
+  If it's not active, the webhook will return "Webhook not found".
+
+================================================================================
+6. DJANGO CONFIGURATION
+================================================================================
+
+Step 1: Set environment variables (optional)
+----------------------------------------------
+
+  The settings already have defaults for localhost. You can optionally create
+  a .env file in the project root (Ario/) with:
+
+    N8N_WEBHOOK_URL=http://localhost:5678/webhook/django-auth-event
+    N8N_WEBHOOK_SECRET=ario-shop-secret-token
+
+  If you don't create a .env file, the defaults in settings.py will be used:
+    - Webhook URL: http://localhost:5678/webhook/django-auth-event
+    - Secret: ario-shop-secret-token
+
+Step 2: Verify settings.py
+----------------------------
+
+  The following settings have been added (already done during implementation):
+
+    N8N_WEBHOOK_URL = 'http://localhost:5678/webhook/django-auth-event'
+    N8N_WEBHOOK_SECRET = 'ario-shop-secret-token'
+    OTP_EXPIRY_MINUTES = 15
+
+  You can change N8N_WEBHOOK_SECRET to any string you want, but make sure
+  it matches what you use in n8n if you add a secret verification node.
+
+================================================================================
+7. RUN MIGRATIONS
+================================================================================
+
+  Open a terminal in the project root (Ario/) and run:
+
+    python manage.py makemigrations Accounts_Module
+    python manage.py migrate
+
+  This creates the database tables for:
+    - UserVerification (stores OTP codes for registration)
+    - PasswordResetToken (stores OTP codes for password reset)
+
+  NOTE: Migrations were already created and applied during implementation.
+  If you're setting up from scratch on a new database, run both commands.
+
+================================================================================
+8. START THE DJANGO SERVER
+================================================================================
+
+  In the project root (Ario/):
+
+    python manage.py runserver
+
+  The server will start at http://localhost:8000
+
+================================================================================
+9. TESTING THE SYSTEM
+================================================================================
+
+--------------------------------------------------------------------------------
+9.1 TEST REGISTRATION WITH EMAIL VERIFICATION
+--------------------------------------------------------------------------------
+
+  1. Open http://localhost:8000/accounts/login/
+  2. Click the "ثبت نام" (Register) tab
+  3. Fill in:
+       - Email: test@example.com
+       - Password: YourPass123!
+       - Confirm Password: YourPass123!
+       - Check "قوانین و مقررات" (Terms)
+  4. Click "ثبت نام" (Register)
+
+  What should happen:
+    - A new user is created (is_active=False)
+    - Django sends a POST request to n8n webhook
+    - n8n sends an email with a 6-digit OTP code
+    - You are redirected to /accounts/verify-email/
+    - The page shows your email and asks for the OTP code
+
+  5. Check your email inbox (or n8n execution logs) for the OTP code
+  6. Enter the 6-digit code on the verification page
+  7. Click "تأیید و ورود" (Verify & Login)
+
+  What should happen:
+    - The code is verified
+    - Your account becomes active (is_active=True)
+    - You are automatically logged in
+    - Redirected to the homepage with a success message
+
+  8. If the code expired (after 15 minutes), click "ارسال مجدد کد" (Resend Code)
+
+--------------------------------------------------------------------------------
+9.2 TEST PASSWORD RESET WITH OTP
+--------------------------------------------------------------------------------
+
+  1. Open http://localhost:8000/accounts/login/
+  2. Click "رمز عبور خود را فراموش کرده‌اید؟" (Forgot Password?)
+  3. Enter your email address
+  4. Click "ارسال کد بازیابی" (Send Reset Code)
+
+  What should happen:
+    - Django generates an OTP code
+    - Sends it to n8n webhook
+    - n8n sends an email with the code
+    - You are redirected to /accounts/forget-password/verify/
+
+  5. Check your email for the 6-digit code
+  6. On the verification page, enter:
+       - The 6-digit OTP code
+       - New password
+       - Confirm new password
+  7. Click "تغییر رمز عبور" (Change Password)
+
+  What should happen:
+    - The code is verified
+    - Your password is changed
+    - Redirected to /accounts/reset/done/ (success page)
+
+  8. If the code expired, click "ارسال مجدد کد" (Resend Code)
+
+--------------------------------------------------------------------------------
+9.3 TEST DIRECTLY VIA n8n (Without Django)
+--------------------------------------------------------------------------------
+
+  You can test the n8n webhook directly with curl:
+
+  Test registration email:
+    curl -X POST http://localhost:5678/webhook/django-auth-event -H "Content-Type: application/json" -d "{\"event\":\"register\",\"email\":\"test@example.com\",\"username\":\"testuser\",\"code\":\"123456\",\"reset_link\":\"\"}"
+
+  Test password reset email:
+    curl -X POST http://localhost:5678/webhook/django-auth-event -H "Content-Type: application/json" -d "{\"event\":\"password_reset\",\"email\":\"test@example.com\",\"username\":\"testuser\",\"code\":\"654321\",\"reset_link\":\"\"}"
+
+  Expected response from n8n:
+    {"status":"ok","message":"email sent"}
+    {"status":"ok","message":"reset email sent"}
+
+--------------------------------------------------------------------------------
+9.4 CHECK n8n EXECUTION LOGS
+--------------------------------------------------------------------------------
+
+  1. Open http://localhost:5678
+  2. Click "Executions" in the left sidebar
+  3. You should see each webhook call listed
+  4. Click on any execution to see the data flow through each node
+  5. This is useful for debugging if emails are not being sent
+
+================================================================================
+10. TROUBLESHOOTING
+================================================================================
+
+Problem: "Connection refused" when Django tries to call n8n
+------------------------------------------------------------
+  - Make sure n8n is running: open http://localhost:5678 in your browser
+  - Check the webhook URL in settings.py matches your n8n address
+  - If n8n is in Docker, make sure port 5678 is mapped
+
+Problem: "Webhook not found" error
+------------------------------------
+  - Make sure the workflow is ACTIVE (toggle in top-right of n8n)
+  - Make sure the webhook path is exactly "django-auth-event"
+  - Use /webhook/ not /webhook-test/ in the URL
+
+Problem: Emails not being received
+------------------------------------
+  - Check n8n Executions for errors
+  - Verify SMTP credentials (Test Connection in n8n)
+  - Check spam/junk folder
+  - For Gmail: make sure you're using an App Password, not your regular password
+  - Make sure 2-Step Verification is enabled on your Google account
+
+Problem: OTP code is wrong or expired
+---------------------------------------
+  - OTP codes expire after 15 minutes (configurable in settings.py)
+  - Request a new code using the "ارسال مجدد کد" button
+  - Check Django console/logs for the stored code
+
+Problem: User already exists error during registration
+-------------------------------------------------------
+  - If a user was created but not verified, the email is taken
+  - You can delete the unverified user from Django admin:
+      http://localhost:8000/admin/auth/user/
+  - Or use Django shell:
+      python manage.py shell
+      >>> from django.contrib.auth import get_user_model
+      >>> User = get_user_model()
+      >>> User.objects.filter(is_active=False, email='test@example.com').delete()
+
+Problem: Session error after verification
+------------------------------------------
+  - Clear your browser cookies for localhost
+  - Try in an incognito/private window
+
+================================================================================
+11. OPTIONAL: SCHEDULED CLEANUP
+================================================================================
+
+Expired OTP codes and reset tokens stay in the database. You can clean them up:
+
+  Manual cleanup:
+    python manage.py cleanup_expired_tokens
+
+  Automated cleanup with cron (Linux/Mac):
+    # Run every day at 3 AM
+    0 3 * * * cd /path/to/Ario && python manage.py cleanup_expired_tokens
+
+  Automated cleanup with Task Scheduler (Windows):
+    1. Open Task Scheduler
+    2. Create Basic Task
+    3. Trigger: Daily at 3:00 AM
+    4. Action: Start a program
+       Program: python
+       Arguments: manage.py cleanup_expired_tokens
+       Start in: C:\Users\Ario\Desktop\Ario_Shop\Ario
+
+================================================================================
+SUMMARY OF URLS
+================================================================================
+
+  Registration & Login:
+    http://localhost:8000/accounts/login/
+
+  Email Verification (after registration):
+    http://localhost:8000/accounts/verify-email/
+
+  Forgot Password:
+    http://localhost:8000/accounts/forget-password/
+
+  Password Reset Verification (after forgot password):
+    http://localhost:8000/accounts/forget-password/verify/
+
+  Password Reset Complete:
+    http://localhost:8000/accounts/reset/done/
+
+  Django Admin (manage users):
+    http://localhost:8000/admin/
+
+  n8n Dashboard:
+    http://localhost:5678
+
+================================================================================
+WHAT YOU NEED TO PROVIDE
+================================================================================
+
+  1. Gmail account with App Password (for sending emails via SMTP)
+  2. Install Docker or Node.js (for running n8n)
+  3. Import the workflow JSON file into n8n
+  4. Configure SMTP credentials in n8n (Step 4 above)
+  5. Activate the workflow in n8n (Step 5 above)
+  6. Run migrations: python manage.py migrate
+  7. Start Django: python manage.py runserver
+  8. Start n8n: docker run ... or npx n8n
+
+  That's it! The system will work end-to-end.
+
+================================================================================

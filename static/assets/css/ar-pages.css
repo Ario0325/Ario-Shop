@@ -960,7 +960,7 @@
 .ar-rule { border: 0; border-top: 1px solid var(--border-soft); margin-block: var(--sp-2); }
 
 .ar-variant { display: flex; flex-direction: column; gap: 10px; }
-.ar-variant__label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-sm); font-weight: 700; }
+.ar-variant__label { display: flex; align-items: center; justify-content: flex-start; gap: 10px; font-size: var(--fs-sm); font-weight: 700; }
 .ar-variant__label span { color: var(--muted); font-weight: 400; }
 
 .ar-swatches { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

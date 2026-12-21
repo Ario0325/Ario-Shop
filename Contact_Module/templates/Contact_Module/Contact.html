@@ -150,13 +150,14 @@
                 {% endif %}
             </div>
 
+            {% load html_tags %}
             {% if contact_info.map_embed %}
             <div class="ar-map">
                 <div class="ar-map__fallback">
                     <i class="icon-map-marker" aria-hidden="true"></i>
                     <span>نقشه دفتر آریو شاپ</span>
                 </div>
-                {{ contact_info.map_embed|safe }}
+                {{ contact_info.map_embed|ensure_iframe_title|safe }}
             </div>
             {% endif %}
             {% else %}

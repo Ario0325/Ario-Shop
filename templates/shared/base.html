@@ -36,7 +36,7 @@
         system) colour scheme so there is no flash, and decides whether the
         loader shows — once per session only.
     {% endcomment %}
-    <script>
+    <script nonce="{{ request.csp_nonce }}">
     (function () {
         var d = document.documentElement;
         d.classList.add('ar-js');

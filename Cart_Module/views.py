@@ -190,7 +190,7 @@ def cart_empty(request):
 
 
 @require_POST
-@ratelimit(key='ip', rate='40/m', block=True)
+@ratelimit(key='ip', rate='120/m', block=True)
 def cart_add(request, product_id):
     """افزودن به سبد - برای مهمان و کاربر واردشده، با پاسخ JSON برای AJAX."""
     ajax = _is_ajax(request)
@@ -266,7 +266,7 @@ def cart_add(request, product_id):
 
 
 @require_POST
-@ratelimit(key='ip', rate='40/m', block=True)
+@ratelimit(key='ip', rate='120/m', block=True)
 def cart_remove(request, product_id):
     """حذف یک محصول از سبد - برای مهمان و کاربر واردشده."""
     cart = _get_cart(request)

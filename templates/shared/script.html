@@ -1,7 +1,8 @@
 {% load static %}
-    <script src="{% static 'assets/js/ar.js' %}?v=2026-11-05a" defer></script>
+    <script src="{% static 'assets/js/ar.js' %}?v=2026-12-21c" defer></script>
+    <script src="{% static 'assets/js/ar-motion.js' %}?v=2026-12-21c" defer></script>
 
-    <script>
+    <script nonce="{{ request.csp_nonce }}">
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
             navigator.serviceWorker.register('/sw.js', { scope: '/' })

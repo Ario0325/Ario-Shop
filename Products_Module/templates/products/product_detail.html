@@ -172,6 +172,7 @@
                     <label class="ar-swatch{% if forloop.first and color.is_available %} is-active{% endif %}{% if not color.is_available %} is-out{% endif %}"
                            style="--sw: {{ color.code }};" title="{{ color.name }}{% if not color.is_available %} (ناموجود){% endif %}">
                         <input type="radio" name="color" value="{{ color.name }}" data-label="{{ color.name }}"
+                               form="ar-product-form"
                                {% if not color.is_available %}disabled{% elif forloop.first %}checked{% endif %}>
                         <span class="ar-sr-only">رنگ {{ color.name }}{% if not color.is_available %}، ناموجود{% endif %}</span>
                     </label>
@@ -191,6 +192,7 @@
                     <label class="ar-size{% if forloop.first and size.is_available %} is-active{% endif %}{% if not size.is_available %} is-out{% endif %}">
                         <input type="radio" name="size" value="{{ size.get_size_display }}"
                                data-label="{{ size.get_size_display }}"
+                               form="ar-product-form"
                                {% if not size.is_available %}disabled{% elif forloop.first %}checked{% endif %}>
                         <span>{{ size.get_size_display }}</span>
                     </label>
@@ -338,11 +340,9 @@
                 <div class="ar-reviewsum">
                     <span class="ar-reviewsum__score">{{ product.get_rating_percentage|ar_digits }}<small>٪</small></span>
                     <div class="ar-stars" aria-hidden="true">
-                        <i class="icon-star" aria-hidden="true"></i>
-                        <i class="icon-star" aria-hidden="true"></i>
-                        <i class="icon-star" aria-hidden="true"></i>
-                        <i class="icon-star" aria-hidden="true"></i>
-                        <i class="icon-star-o" aria-hidden="true"></i>
+                        <span class="ratings">
+                            <span class="ratings-val" style="width: {{ product.get_rating_percentage }}%;"></span>
+                        </span>
                     </div>
                     <p class="ar-reviewsum__count">بر اساس {{ reviews|length|ar_digits }} نظر تأییدشده</p>
                 </div>
@@ -435,13 +435,13 @@
     <button type="button" class="ar-zoom__close" data-ar-zoom-close aria-label="بستن">
         <i class="icon-times" aria-hidden="true"></i>
     </button>
-    <img alt="">
+    <img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" width="1" height="1">
 </dialog>
 {% endblock %}
 
 {% block page_overlays %}
 {% if product.is_available and product.stock > 0 %}
-<div class="ar-buybar">
+<aside class="ar-buybar" aria-label="خرید سریع محصول">
     <div class="ar-buybar__price">
         <small>{{ product.name|truncatechars:28 }}</small>
         <b>{{ product.price|toman }}</b>
@@ -450,6 +450,6 @@
         <i class="icon-shopping-cart" aria-hidden="true"></i>
         افزودن به سبد
     </button>
-</div>
+</aside>
 {% endif %}
 {% endblock %}

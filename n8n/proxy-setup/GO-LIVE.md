@@ -1,236 +1,125 @@
-# کارهایی که شما باید انجام بدهید (نسخهٔ شخصی شما)
+# راهنمای فعلی دیپلوی — آریو شاپ (n8n جدید + Cloudflare جدید + PythonAnywhere)
 
-این فایل فقط برای اکانت فعلی شماست. کارها را **به همین ترتیب** انجام دهید. تا یک مرحله تمام نشده سراغ بعدی نروید.
+> این فایل وضعیت واقعی و به‌روز است. راهنمای قدیمی در `docs/archive/n8n-legacy-setup.md` و `Telegram-Setup.md` مربوط به اکانت‌های قدیمی است.
+> مخزن گیت دیپلوی: `https://github.com/Ario0325/Ario-Shop` (شامل کد، `db.sqlite3` با داده‌های فروشگاه، و `media/`).
 
-## چیزهایی که از شما دارم
+## مقادیر فعلی
 
 | مورد | مقدار |
 |---|---|
-| دامنه سایت | `aryaabdi13850325.pythonanywhere.com` |
-| n8n | `https://aryashop.app.n8n.cloud` |
-| جیمیل فرستنده | `bardiaabdi1393@gmail.com` |
-| آپلود پروژه | Git |
-| Cloudflare | هنوز اکانت ندارید — باید بسازید |
-| ربات تلگرام | توکن را دارید |
+| دامنه PythonAnywhere | `https://n8ncloudflare0325.pythonanywhere.com` |
+| یوزرنیم PythonAnywhere | `n8ncloudflare0325` |
+| n8n | `https://aliabdi.app.n8n.cloud` — Workflow: `Ario Shop - Automation` (ID: `OCHuAFFdp9WLQygn`) |
+| Cloudflare Worker | `https://ario-shop-proxy.n8ncloudflare0325.workers.dev` |
+| ایمیل فروشگاه (SMTP) | `arioshop652@gmail.com` (App Password در `.env` / `~/pa.env`) |
+| ربات تلگرام | `@Aria_Shop_Orders_bot` |
+| توکن وبهوک‌ها | `N8N_WEBHOOK_SECRET` در `.env` (باید با `secret_token` داخل نودهای IF ورک‌فلو یکی باشد) |
 
-## چیزهایی که هنوز لازم است (این‌ها را در چت نفرستید)
+## معماری
 
-این‌ها را **خودتان** در سایت مربوطه وارد کنید، اینجا پیست نکنید:
+```
+Django (PythonAnywhere) → Cloudflare Worker (ario-shop-proxy) → n8n (aliabdi.app.n8n.cloud) → Gmail SMTP / Telegram Bot
+```
 
-1. **App Password جیمیل** — رمز عادی جیمیل نیست. در گوگل: تأیید دو مرحله‌ای روشن → [App Passwords](https://myaccount.google.com/apppasswords) → یک رمز ۱۶ کاراکتری برای Mail بسازید. فقط داخل n8n در Credential SMTP می‌گذارید.
-2. **Chat ID تلگرام** — عدد حساب ادمین. ربات خودتان را در تلگرام باز کنید و Start بزنید. بعد `@userinfobot` را Start کنید تا Id را بدهد.
-3. **رمز ورود n8n** و **رمز PythonAnywhere** — فقط برای ورود خودتان.
-4. بعد از ساخت ورکر، **آدرس ورکر** مثل `https://xxxx.yyyy.workers.dev` را برایم بفرستید تا در Django ثبت کنم.
-
-توکن ربات را هم بعد از این، در BotFather اگر خواستید عوض کنید؛ چون در چت آمده بهتر است عمومی نماند. در n8n همان توکن فعلی را یک‌بار وارد کنید کافی است.
+سه وبهوک: `/webhook/django-auth-event` (ثبت‌نام و بازیابی رمز)، `/webhook/order-paid` (فاکتور)، `/webhook/new-order-notify` (تلگرام).
 
 ---
 
-## مرحله ۱ — اکانت Cloudflare بسازید
+## آنچه روی PythonAnywhere انجام شده
 
-1. بروید: https://dash.cloudflare.com/sign-up
-2. با ایمیل ثبت‌نام کنید و تأیید کنید.
-3. لازم نیست دامنه بخرید. Workers رایگان است.
-
-وقتم این مرحله تمام شد بگویید «کلادفلر ساختم».
-
----
-
-## مرحله ۲ — ورکر را از کامپیوتر خودتان دیپلوی کنید
-
-روی ویندوز PowerShell:
-
-```bash
-npm install -g wrangler
-wrangler login
-```
-
-مرورگر باز می‌شود؛ با همان اکانت Cloudflare وارد شوید و Allow بزنید.
-
-بعد:
-
-```bash
-cd C:\Users\Ario\Desktop\Ario_Shop\Ario\n8n\proxy-setup
-wrangler deploy
-```
-
-خروجی یک آدرس می‌دهد، شبیه:
-
-`https://something.something.workers.dev`
-
-آن آدرس را کپی کنید و برایم بفرستید.
-
-تست سریع:
-
-```bash
-curl https://ADRES-WORKER-SHOMAS/
-```
-
-باید چیزی شبیه `{"status":"ok"...}` بیاید.
-
-در `worker.js` آدرس n8n شما از قبل روی `https://aryashop.app.n8n.cloud` تنظیم شده است.
-
----
-
-## مرحله ۳ — n8n را آماده کنید
-
-1. وارد شوید: https://aryashop.app.n8n.cloud
-2. **Credentials → Add Credential → SMTP**
-
-```
-Host: smtp.gmail.com
-Port: 465
-User: bardiaabdi1393@gmail.com
-Password: همان App Password
-SSL: روشن
-```
-
-3. **Credentials → Add Credential → Telegram**  
-   Access Token = توکن ربات شما.
-
-4. **Workflows → Import from File**  
-   فایل: `n8n/proxy-setup/Django n8n (3).json`
-
-5. روی این ۳ نود ایمیل، SMTP را وصل کنید:
-   - Send Verification Email
-   - Send Password Reset Email
-   - Send Order Confirmation Email
-
-6. روی نود **ارسال پیام تلگرام**: Credential تلگرام + **Chat ID** ادمین.
-
-7. سوییچ بالای صفحه را **Active** کنید.
-
-8. اگر ورکفلوی قدیمی با همین webhookها دارید، آن را خاموش کنید.
-
----
-
-## مرحله ۴ — Django را روی PythonAnywhere ببرید
-
-1. وارد https://www.pythonanywhere.com شوید.
-2. تب **Web → Add a new web app**
-   - دامنه: `aryaabdi13850325.pythonanywhere.com`
-   - Manual configuration
-   - Python **3.12** یا **3.13** (نه ۳.۱۰)
-
-3. تب **Consoles → Bash**:
-
-```bash
-cd ~
-git clone آدرس-ریپوی-گیت‌هاب Ario
-cd ~/Ario
-python3.12 -m venv venv
-source venv/bin/activate
-pip install --upgrade pip
-pip install -r requirements.txt
-pip install argon2-cffi
-```
-
-اگر ریپو خصوصی است، از PythonAnywhere با توکن GitHub کلون کنید.
-
-**مهم:** `db.sqlite3` و پوشه `media` داخل Git نیستند. اگر محصول و عکس می‌خواهید، آن دو را جدا با تب Files در `~/Ario/` آپلود کنید.
-
-4. ساخت `.env`:
-
-```bash
-cd ~/Ario
-nano .env
-```
-
-```env
-DEBUG=False
-DJANGO_SECRET_KEY=اینجا-یک-کلید-تصادفی-بگذارید
-ALLOWED_HOSTS=aryaabdi13850325.pythonanywhere.com
-```
-
-کلید تصادفی را روی کامپیوتر بسازید:
-
-```bash
-python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
-```
-
-nano: Ctrl+O ، Enter ، Ctrl+X
-
-5. دیتابیس و فایل استاتیک:
-
-```bash
-cd ~/Ario
-source venv/bin/activate
-python manage.py migrate
-python manage.py collectstatic --noinput
-python manage.py createsuperuser
-```
-
-6. تب **Web**:
-   - Virtualenv: `/home/Aryaabdi13850325/Ario/venv`  
-     (اگر یوزرنیم در فایل‌سیستم حروف کوچک است همان را از مسیر home بردارید)
-   - Working directory: `/home/YOURUSER/Ario`
-   - فایل WSGI را این‌طور کنید (مسیر home را با یوزر واقعی عوض کنید):
+- ایمیل اکانت تأیید شده است.
+- Web app ساخته شده: **Manual configuration**، Python **3.13**.
+- Source code: `/home/n8ncloudflare0325/Ario` (پوشه خالی ساخته شده تا `git clone` داخلش ممکن باشد).
+- Virtualenv: `/home/n8ncloudflare0325/Ario/venv` (هنوز ساخته نشده — بعد از آپلود پروژه ساخته می‌شود).
+- WSGI file (`/var/www/n8ncloudflare0325_pythonanywhere_com_wsgi.py`) — `pa.env` را قبل از بارگذاری تنظیمات می‌خواند (چون `pa.env` بیرون از ریپو است و با `git pull` دست‌نخورده می‌ماند):
 
 ```python
-import sys
 import os
+import sys
 
-path = '/home/YOURUSER/Ario'
+path = '/home/n8ncloudflare0325/Ario'
 if path not in sys.path:
     sys.path.insert(0, path)
 
 os.chdir(path)
+
+# Load production environment from ~/pa.env (kept outside the git repo)
+try:
+    from dotenv import load_dotenv
+    load_dotenv('/home/n8ncloudflare0325/pa.env')
+except Exception:
+    pass
+
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'Ario_Shop.settings')
 
 from django.core.wsgi import get_wsgi_application
 application = get_wsgi_application()
 ```
 
-   - Static files:
-
-| URL | Directory |
-|---|---|
-| `/static/` | `/home/YOURUSER/Ario/staticfiles` |
-| `/media/` | `/home/YOURUSER/Ario/media` |
-
-7. **Reload**
+- Static files:
+  - `/static/` → `/home/n8ncloudflare0325/Ario/staticfiles`
+  - `/media/` → `/home/n8ncloudflare0325/Ario/media`
+- فایل محیط تولید در `/home/n8ncloudflare0325/pa.env` آماده است (شامل DEBUG=False، SECRET_KEY تولیدی، دامنه جدید، ایمیل و آدرس‌های ورکر جدید).
 
 ---
 
-## مرحله ۵ — آدرس ورکر را در Django بگذارید
+## دیپلوی از گیت‌هاب (مخزن `Ario-Shop`)
 
-بعد از مرحله ۲ که آدرس ورکر را برایم بفرستید، این سه خط در `Ario_Shop/settings.py` باید همان دامنه باشند:
-
-- `N8N_WEBHOOK_URL`
-- `N8N_ORDER_WEBHOOK_URL`
-- `N8N_TELEGRAM_WEBHOOK_URL`
-
-اگر خودتان می‌گذارید، فقط دامنهٔ ورکر را عوض کنید؛ انتهای مسیرها را دست نزنید:
-
-```
-.../webhook/django-auth-event
-.../webhook/order-paid
-.../webhook/new-order-notify
-```
-
-بعد روی PythonAnywhere `git pull` (یا فایل را آپلود) و **Reload**.
-
----
-
-## مرحله ۶ — تست
-
-از Bash خود PythonAnywhere (نه از کامپیوتر):
+مخزن عمومی است و شامل کد، `db.sqlite3` (محصولات، سفارش‌ها، کاربران) و `media/` است؛ پس با clone همه داده‌ها هم می‌آیند. در **Consoles → Bash** روی PythonAnywhere:
 
 ```bash
-curl https://ADRES-WORKER-SHOMAS/
+# 1) دریافت پروژه (پوشه ~/Ario خالی است، پس clone داخل آن کار می‌کند)
+cd ~/Ario
+git clone https://github.com/Ario0325/Ario-Shop.git .
+
+# 2) ساخت virtualenv (همان مسیری که در تب Web ثبت شده: /home/n8ncloudflare0325/Ario/venv)
+python3.13 -m venv venv
+source venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt
+
+# 3) بررسی تنظیمات، دیتابیس و فایل‌های استاتیک
+python manage.py check --deploy
+python manage.py migrate            # db.sqlite3 از گیت آمده؛ migrate فقط بررسی/اعمال مهاجرت‌های جدید است
+python manage.py collectstatic --noinput
+python manage.py warm_thumbs        # ساخت تصاویر WebP (پوشه media/thumbs در گیت نیست)
+
+# 4) خروج از virtualenv (اختیاری)
+deactivate
 ```
 
-بعد روی سایت:
+سپس در تب **Web** روی **Reload** بزنید.
 
-1. ثبت‌نام با ایمیل واقعی → باید کد تأیید بیاید
-2. فراموشی رمز → باید ایمیل لینک بیاید
-3. یک سفارش و پرداخت آزمایشی → ایمیل فاکتور + پیام تلگرام
+> به‌روزرسانی بعدی: `cd ~/Ario && git pull && source venv/bin/activate && pip install -r requirements.txt && python manage.py migrate && python manage.py collectstatic --noinput` و Reload.
+>
+> نکته: `~/pa.env` بیرون از ریپو است و توسط WSGI خوانده می‌شود؛ نیازی به کپی آن به `~/Ario/.env` نیست. `venv/` و `staticfiles/` در `.gitignore` هستند و `git pull` مزاحمشان نمی‌شود.
 
 ---
 
-## الان فقط همین را انجام دهید
+## تست
 
-**الان فقط مرحله ۱:** اکانت Cloudflare بسازید.
+```bash
+# از Bash خود PythonAnywhere یا هر جای دیگر
+curl https://ario-shop-proxy.n8ncloudflare0325.workers.dev/
+# → {"status":"ok", ...}
 
-وقتی ساخته شد بنویسید: «کلادفلر ساختم»  
-بعد مرحله ۲ (دیپلوی ورکر) را با هم می‌رویم.
+curl -X POST https://ario-shop-proxy.n8ncloudflare0325.workers.dev/webhook/django-auth-event \
+  -H "Content-Type: application/json" \
+  -d '{"event":"register","email":"arioshop652@gmail.com","username":"تست","code":"123456","secret_token":"<N8N_WEBHOOK_SECRET>"}'
+# → {"status":"ok","message":"email sent"}
+
+curl -X POST https://ario-shop-proxy.n8ncloudflare0325.workers.dev/webhook/new-order-notify \
+  -H "Content-Type: application/json" \
+  -d '{"secret_token":"<N8N_WEBHOOK_SECRET>","order_id":1,"order_number":"TEST-1","customer_name":"تست","customer_email":"a@b.com","customer_phone":"0912","total_price":100000,"shipping_cost":0,"discount":0,"payment_method":"آنلاین","shipping_address":"تهران","items":[],"created_at":"2026-12-21","status":"paid"}'
+```
+
+سپس روی سایت: ثبت‌نام با ایمیل واقعی، فراموشی رمز، و یک سفارش آزمایشی.
+
+---
+
+## تغییرات کد نسبت به نسخه قبل
+
+- `n8n/proxy-setup/worker.js` → `N8N_BASE_URL = "https://aliabdi.app.n8n.cloud"` (دیپلوی‌شده با API روی اکانت Cloudflare جدید).
+- `Ario_Shop/settings.py` → دامنه `n8ncloudflare0325.pythonanywhere.com` به `_PYTHONANYWHERE_HOSTS` و پیش‌فرض `SITE_BASE_URL` اضافه شد.
+- `env.example` → آدرس‌های ورکر جدید و ایمیل فروشگاه.
+- ورک‌فلو در n8n جدید ساخته شد؛ `secret_token`ها به مقدار جدید در `.env` تغییر کرد و ایمیل فرستنده `arioshop652@gmail.com` شد.

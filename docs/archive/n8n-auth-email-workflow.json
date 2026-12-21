@@ -1,0 +1,300 @@
+{
+  "name": "آریو شاپ - ایمیل احراز هویت",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 📧 احراز هویت - Auth Email Workflow\n**Webhook Path:** `/webhook/django-auth-event`\n\n**Payload نمونه:**\n```json\n{\n  \"event\": \"register\",\n  \"email\": \"user@example.com\",\n  \"username\": \"arya\",\n  \"code\": \"123456\",\n  \"reset_link\": \"https://...\"\n}\n```",
+        "height": 200,
+        "width": 300,
+        "color": 3
+      },
+      "id": "f1918a3e-ecc6-4e68-9fc3-0ef555972911",
+      "name": "Sticky Note 2b672737",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -144,
+        -128
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "django-auth-event",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "3ba00a58-986d-4040-9d34-5c0544f664fc",
+      "name": "Auth Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        96
+      ],
+      "webhookId": "d4c7926b-c6c9-4c9a-b6be-decb88733293"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "event",
+              "value": "={{ $json.body?.event ?? $json.event ?? \"register\" }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "email",
+              "value": "={{ $json.body?.email ?? $json.email ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "username",
+              "value": "={{ $json.body?.username ?? $json.username ?? \"کاربر\" }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "code",
+              "value": "={{ $json.body?.code ?? $json.code ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "a5",
+              "name": "reset_link",
+              "value": "={{ $json.body?.reset_link ?? $json.reset_link ?? \"\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c99e63e3-dae3-4e9f-8668-f311e220e181",
+      "name": "Normalize Auth Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.event }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "register"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.event }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "password_reset"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "none"
+        }
+      },
+      "id": "1a61904a-3372-43d9-a7da-df21fb02f558",
+      "name": "Route Auth Event",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        448,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "noreply@arioshop.ir",
+        "toEmail": "={{ $json.email }}",
+        "subject": "آریو شاپ - کد تایید ثبت‌نام شما",
+        "html": "=<div dir=\"rtl\" style=\"font-family: Vazir, Tahoma, sans-serif; max-width:600px; margin:auto; padding:30px; background:#f9f9f9; border-radius:10px;\"><h2 style=\"color:#2c3e50;\">🛍️ آریو شاپ</h2><p>کاربر گرامی <strong>{{ $json.username }}</strong>،</p><p>برای تکمیل ثبت‌نام در آریو شاپ از کد زیر استفاده کنید:</p><div style=\"background:#2c3e50;color:#fff;font-size:28px;font-weight:bold;text-align:center;padding:20px;border-radius:8px;letter-spacing:8px;\">{{ $json.code }}</div><p style=\"color:#888;font-size:13px;\">این کد تا ۱۵ دقیقه معتبر است.</p><hr/><p style=\"color:#aaa;font-size:12px;\">اگر شما این درخواست را نداده‌اید، این ایمیل را نادیده بگیرید.</p></div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "6e2021ff-cdd4-4f8b-a9aa-ab88b6a7ae91",
+      "name": "Send Verification Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        672,
+        0
+      ],
+      "webhookId": "433c86af-c09e-48c7-b8c4-5d39063f3c7b"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"status\": \"ok\", \"message\": \"email sent\"}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "ec2e9863-04ce-4995-a62f-b6e28902c6ae",
+      "name": "Respond Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "noreply@arioshop.ir",
+        "toEmail": "={{ $json.email }}",
+        "subject": "آریو شاپ - کد بازیابی رمز عبور",
+        "html": "=<div dir=\"rtl\" style=\"font-family: Vazir, Tahoma, sans-serif; max-width:600px; margin:auto; padding:30px; background:#f9f9f9; border-radius:10px;\"><h2 style=\"color:#2c3e50;\">🛍️ آریو شاپ</h2><p>کاربر گرامی <strong>{{ $json.username }}</strong>،</p><p>درخواست بازیابی رمز عبور برای حساب شما ثبت شد. از کد زیر برای تنظیم رمز جدید استفاده کنید:</p><div style=\"background:#e74c3c;color:#fff;font-size:28px;font-weight:bold;text-align:center;padding:20px;border-radius:8px;letter-spacing:8px;\">{{ $json.code }}</div><p style=\"color:#888;font-size:13px;\">این کد تا ۱۵ دقیقه معتبر است.</p><hr/><p style=\"color:#aaa;font-size:12px;\">اگر شما این درخواست را نداده‌اید، حساب شما امن است.</p></div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "bb3bc5d2-a236-4632-b134-2fa5137740c6",
+      "name": "Send Password Reset Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        672,
+        192
+      ],
+      "webhookId": "82b6f0b8-e1be-4417-9ece-6adfd24f5bdd"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"status\": \"ok\", \"message\": \"reset email sent\"}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "f84e88aa-9cc5-4e60-b353-642946f8058e",
+      "name": "Respond Reset Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        192
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Auth Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Auth Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Auth Payload": {
+      "main": [
+        [
+          {
+            "node": "Route Auth Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Auth Event": {
+      "main": [
+        [
+          {
+            "node": "Send Verification Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Password Reset Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Verification Email": {
+      "main": [
+        [
+          {
+            "node": "Respond Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Password Reset Email": {
+      "main": [
+        [
+          {
+            "node": "Respond Reset Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "1c81cbbf-9e76-43d0-9c83-56da720b83f1",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "6c27ae0bf5b0952ed8c17e805d499955dd8594602908702bdb50ddf878148983"
+  },
+  "nodeGroups": [],
+  "id": "IVmNZlfORRaTieyp",
+  "tags": []
+}

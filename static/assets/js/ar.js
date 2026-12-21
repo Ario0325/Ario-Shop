@@ -59,7 +59,8 @@
             store.sset("ar-loaded", "1");
             setTimeout(function () {
                 if (pre.parentNode) pre.parentNode.removeChild(pre);
-            }, 320);
+            }, 300);
+            doc.dispatchEvent(new CustomEvent("ar:preloaded"));
         };
 
         if (!root.classList.contains("is-preloading") || reduce) {
@@ -378,9 +379,12 @@
         var progress = $("[data-ar-scroll-progress]");
         if (progress) {
             var pTicking = false;
+            /* Cache the scrollable span; reading scrollHeight inside the scroll
+               frame would force a layout on every tick. */
+            var maxScroll = 0;
+            var measure = function () { maxScroll = doc.documentElement.scrollHeight - window.innerHeight; };
             var paintProgress = function () {
-                var max = doc.documentElement.scrollHeight - window.innerHeight;
-                var ratio = max > 0 ? Math.min(Math.max((window.scrollY || 0) / max, 0), 1) : 0;
+                var ratio = maxScroll > 0 ? Math.min(Math.max((window.scrollY || 0) / maxScroll, 0), 1) : 0;
                 progress.style.transform = "scaleX(" + ratio + ")";
             };
             on(window, "scroll", function () {
@@ -391,7 +395,12 @@
                     pTicking = false;
                 });
             }, { passive: true });
-            on(window, "resize", paintProgress);
+            on(window, "resize", function () { measure(); paintProgress(); });
+            on(window, "load", function () { measure(); paintProgress(); });
+            if ("ResizeObserver" in window) {
+                new ResizeObserver(function () { measure(); paintProgress(); }).observe(doc.body);
+            }
+            measure();
             paintProgress();
         }
     }
@@ -523,6 +532,7 @@
             var wrap = tabs.closest("[data-ar-tabwrap]") || tabs.parentNode;
             var buttons = $$("[data-ar-tab]", tabs);
             if (!buttons.length) return;
+            var rtl = window.getComputedStyle(tabs).direction === "rtl";
 
             var activate = function (name, focus) {
                 buttons.forEach(function (btn) {
@@ -545,7 +555,9 @@
                     activate(btn.getAttribute("data-ar-tab"));
                 });
                 on(btn, "keydown", function (e) {
-                    var dir = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+                    /* In RTL the visual "next" tab sits to the left. */
+                    var dir = e.key === "ArrowLeft" ? (rtl ? 1 : -1)
+                        : e.key === "ArrowRight" ? (rtl ? -1 : 1) : 0;
                     if (!dir) return;
                     e.preventDefault();
                     var nextBtn = buttons[(i + dir + buttons.length) % buttons.length];
@@ -714,10 +726,17 @@
                 input.value = clamp(v, min, max);
                 input.dispatchEvent(new Event("change", { bubbles: true }));
             };
+            var pop = function () {
+                if (reduceMotion.matches) return;
+                input.classList.remove("is-bump");
+                void input.offsetWidth;
+                input.classList.add("is-bump");
+            };
             $$("[data-qty-step]", wrap).forEach(function (btn) {
                 on(btn, "click", function (e) {
                     e.preventDefault();
                     set(Math.round(+input.value || min) + (+btn.getAttribute("data-qty-step")));
+                    pop();
                 });
             });
             on(input, "change", function () {
@@ -828,8 +847,9 @@
 
             var bar = $("[data-ar-ship-bar]", ship);
             if (bar) {
-                var pct = cart.free_shipping_percent || 0;
+                var pct = clamp(cart.free_shipping_percent || 0, 0, 100);
                 bar.style.setProperty("--ar-progress", pct + "%");
+                bar.style.setProperty("--ar-progress-ratio", String(pct / 100));
                 bar.setAttribute("aria-valuenow", String(pct));
             }
         });
@@ -1286,7 +1306,7 @@
 
             var focusAddressField = function (form, field) {
                 try { field.focus({ preventScroll: true }); } catch (err) { field.focus(); }
-                if (field.scrollIntoView) field.scrollIntoView({ block: "center", behavior: "smooth" });
+                if (field.scrollIntoView) field.scrollIntoView({ block: "center", behavior: reduceMotion.matches ? "auto" : "smooth" });
                 if (typeof form.reportValidity === "function") form.reportValidity();
             };
 
@@ -1993,6 +2013,11 @@
         on(el, "focusout", start);
         on($("[data-ar-toast-close]", el), "click", dismiss);
 
+        /* Enter through a transition (not keyframes) so rapid toasts retarget. */
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () { el.classList.add("is-in"); });
+        });
+
         start();
     }
 
@@ -2044,13 +2069,48 @@
             });
         }, { rootMargin: "0px 0px -6% 0px", threshold: 0.06 });
 
+        /* Cards parked inside a horizontal shelf or category rail can never
+           intersect the viewport on their own while scrolled out of view, so
+           release the whole rail as soon as the rail itself becomes visible. */
+        var railSelector = "[data-ar-shelf], .ar-cats";
+        var rails = new Map();
+        var ioRail = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (!entry.isIntersecting) return;
+                (rails.get(entry.target) || []).forEach(function (el) { el.classList.add("is-in"); });
+                rails.delete(entry.target);
+                ioRail.unobserve(entry.target);
+            });
+        }, { rootMargin: "0px 0px -6% 0px", threshold: 0.02 });
+
+        /* Stagger within each group (shelf, grid, category row, hero pair)
+           instead of a page-wide counter, so every row enters as one unit. */
+        var groupSelector = "[data-ar-shelf], .ar-prodgrid, .ar-cats, .ar-bento__pair, .ar-grid, .ar-split, .ar-join";
         items.forEach(function (el, i) {
             if (!el.style.getPropertyValue("--ar-delay")) {
-                var delay = el.getAttribute("data-ar-delay");
-                el.style.setProperty("--ar-delay", delay === null ? String(i % 5) : delay);
+                var explicit = el.getAttribute("data-ar-delay");
+                if (explicit !== null) {
+                    el.style.setProperty("--ar-delay", explicit);
+                } else if (el.getAttribute("data-ar-reveal") === "head") {
+                    el.style.setProperty("--ar-delay", "0");
+                } else {
+                    var group = el.closest(groupSelector);
+                    var peers = group ? $$("[data-ar-reveal]", group).filter(function (n) {
+                        return n.closest(groupSelector) === group;
+                    }) : [];
+                    var idx = peers.indexOf(el);
+                    el.style.setProperty("--ar-delay", String(idx >= 0 ? Math.min(idx, 5) : 0));
+                }
             }
-            io.observe(el);
+            var rail = el.closest(railSelector);
+            if (rail && rail !== el) {
+                if (!rails.has(rail)) rails.set(rail, []);
+                rails.get(rail).push(el);
+            } else {
+                io.observe(el);
+            }
         });
+        rails.forEach(function (list, rail) { ioRail.observe(rail); });
     }
 
     /* ----------------------------------------------------------------------
@@ -2078,6 +2138,14 @@
                 s: $("[data-cd='seconds']", box)
             };
             var timer;
+            var setCell = function (el, text) {
+                if (!el || el.textContent === text) return;
+                el.textContent = text;
+                if (reduceMotion.matches) return;
+                el.classList.remove("is-tick");
+                void el.offsetWidth;
+                el.classList.add("is-tick");
+            };
 
             var tick = function () {
                 var diff = Math.max(0, end.getTime() - Date.now());
@@ -2086,10 +2154,10 @@
                 var m = Math.floor((diff % 36e5) / 6e4);
                 var s = Math.floor((diff % 6e4) / 1e3);
                 var pad = function (n) { return n < 10 ? "0" + n : String(n); };
-                if (cells.d) cells.d.textContent = toFa(pad(d));
-                if (cells.h) cells.h.textContent = toFa(pad(h));
-                if (cells.m) cells.m.textContent = toFa(pad(m));
-                if (cells.s) cells.s.textContent = toFa(pad(s));
+                setCell(cells.d, toFa(pad(d)));
+                setCell(cells.h, toFa(pad(h)));
+                setCell(cells.m, toFa(pad(m)));
+                setCell(cells.s, toFa(pad(s)));
                 if (diff <= 0) clearInterval(timer);
             };
 

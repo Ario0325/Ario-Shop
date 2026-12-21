@@ -637,6 +637,11 @@ select.form-control,
 .ar-panel { display: none; }
 .ar-panel.is-active { display: block; animation: arFadeIn var(--t-base) var(--ease); }
 
+/* Without JS the tab buttons cannot switch panels: drop the dead control and
+   stack every panel so both the login and register forms stay reachable. */
+html:not(.ar-js) [data-ar-tabs] > .ar-tabs { display: none; }
+html:not(.ar-js) [data-ar-tabs] .ar-panel[hidden] { display: block; }
+
 /* --------------------------------------------------------------------------
    5. Surfaces
    -------------------------------------------------------------------------- */
@@ -1569,7 +1574,7 @@ select.form-control,
     font-size: var(--fs-xs);
     font-weight: 500;
 }
-.ar-mega__links a:hover { color: var(--brand); padding-inline-start: 8px; }
+.ar-mega__links a:hover { color: var(--brand); }
 
 .ar-mega__promo {
     display: flex;
@@ -2464,7 +2469,7 @@ select.form-control,
         radial-gradient(40rem 30rem at 50% 40%, rgba(217, 154, 108, .14), transparent 62%),
         var(--p-950);
     color: var(--on-dark);
-    transition: opacity var(--t-slow) var(--ease), visibility var(--t-slow);
+    transition: opacity var(--t-pop) var(--ease-out), visibility 0s linear var(--t-pop);
 }
 
 .ar-preloader__glow {
@@ -2847,4 +2852,13 @@ html.is-preloaded .ar-footer {
     .ar-product .new-price { font-size: 0.9rem; }
 
     .ar-pagehead { flex-direction: column; align-items: flex-start; }
+}
+
+/* ── Benchmark a11y: comfortable touch targets on small screens ─────────── */
+@media (max-width: 767px) {
+    .ar-footer__links { gap: 2px; }
+    .ar-footer__links a { display: inline-flex; align-items: center; min-height: 32px; }
+    .ar-crumbs a,
+    .ar-crumbs [aria-current="page"] { display: inline-flex; align-items: center; min-height: 28px; }
+    .ar-toast__close { min-width: 36px; min-height: 36px; }
 }

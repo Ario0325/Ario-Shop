@@ -13,5 +13,6 @@ class CoreModuleConfig(AppConfig):
     
     def ready(self):
         """Initialize the app when Django starts."""
-        # Import and register template tags
-        pass
+        from .signals import register_cache_invalidation
+
+        register_cache_invalidation()
