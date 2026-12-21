@@ -294,7 +294,7 @@ N8N_ORDER_WEBHOOK_URL = os.environ.get('N8N_ORDER_WEBHOOK_URL', '')
 N8N_ORDER_WEBHOOK_SECRET = os.environ.get('N8N_ORDER_WEBHOOK_SECRET', N8N_WEBHOOK_SECRET)
 N8N_SENDER_EMAIL = os.environ.get('N8N_SENDER_EMAIL', '')
 N8N_TELEGRAM_WEBHOOK_URL = os.environ.get('N8N_TELEGRAM_WEBHOOK_URL', '')
-N8N_TIMEOUT_SECONDS = int(os.environ.get('N8N_TIMEOUT_SECONDS', '3'))
+N8N_TIMEOUT_SECONDS = int(os.environ.get('N8N_TIMEOUT_SECONDS', '20'))
 
 # =============================================================================
 # SECURITY SETTINGS - PRODUCTION READY

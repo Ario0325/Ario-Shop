@@ -116,7 +116,7 @@ python manage.py runserver
 | `N8N_ORDER_WEBHOOK_SECRET` | مقدار `N8N_WEBHOOK_SECRET` | توکن وبهوک سفارش |
 | `N8N_TELEGRAM_WEBHOOK_URL` | — | وبهوک اعلان تلگرام (`/webhook/new-order-notify`) |
 | `N8N_SENDER_EMAIL` | — | ایمیل فرستنده که به n8n ارسال می‌شود |
-| `N8N_TIMEOUT_SECONDS` | `3` | مهلت درخواست‌های وبهوک |
+| `N8N_TIMEOUT_SECONDS` | `20` | مهلت درخواست‌های وبهوک (ارسال ایمیل فاکتور در n8n حدود ۴ تا ۵ ثانیه طول می‌کشد) |
 | `OTP_EXPIRY_MINUTES` | `15` | مدت اعتبار کد تأیید و بازیابی رمز |
 | `PAGE_CACHE_TTL` | `120` | مدت کش تمام‌صفحه‌ای بازدیدکنندگان ناشناس (ثانیه) |
 | `FREE_SHIPPING_THRESHOLD` | `500000` | سقف ارسال رایگان (تومان) |

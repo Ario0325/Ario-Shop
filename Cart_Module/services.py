@@ -327,7 +327,12 @@ class N8nOrderService:
             logger.error(f"[n8n] اتصال به n8n برقرار نشد: {cls.WEBHOOK_URL}")
             return False
         except requests.exceptions.Timeout:
-            logger.error(f"[n8n] timeout ارسال وبهوک سفارش (>{cls.TIMEOUT_SECONDS}s)")
+            # n8n usually keeps running and delivers the e-mail even though our
+            # client stopped waiting, so this is a warning, not a failure.
+            logger.warning(
+                f"[n8n] timeout انتظار برای وبهوک سفارش (>{cls.TIMEOUT_SECONDS}s) — "
+                "n8n ممکن است در ادامه ایمیل را ارسال کند"
+            )
             return False
         except requests.exceptions.HTTPError as e:
             logger.error(f"[n8n] خطای HTTP از n8n: {e.response.status_code}")

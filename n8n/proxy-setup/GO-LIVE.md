@@ -105,6 +105,18 @@ cp ~/Ario/deploy/pythonanywhere/wsgi.py /var/www/n8ncloudflare0325_pythonanywher
 
 ## تست
 
+ابزار عیب‌یابی (روی PythonAnywhere با `venv/bin/python tools/notify_diag.py`):
+
+```bash
+python tools/notify_diag.py                    # تنظیمات فعال، ۱۰ سفارش آخر و خطوط [n8n]/[telegram] لاگ
+python tools/notify_diag.py --send-order 31    # ارسال واقعی payload فاکتور همان سفارش (زمان و پاسخ n8n را نشان می‌دهد)
+python tools/notify_diag.py --send-telegram 31 # ارسال واقعی اعلان تلگرام
+```
+
+> ⏱ ارسال ایمیل فاکتور در n8n حدود ۴ تا ۵ ثانیه طول می‌کشد (ساخت HTML + SMTP جیمیل)، بنابراین `N8N_TIMEOUT_SECONDS` روی ۲۰ ثانیه تنظیم شده است. با مقدار قبلی (۳ ثانیه) جنگو زودتر از n8n بی‌خیال می‌شد و در لاگ «timeout» ثبت می‌کرد، هرچند n8n ایمیل را در ادامه ارسال می‌کرد.
+>
+> 📌 شاخهٔ تلگرام (`new-order-notify`) تا وقتی chatId ربات `@Aria_Shop_Orders_bot` در نود «ارسال پیام تلگرام» خالی باشد با خطای ۵۰۰ برمی‌گردد؛ کافی است یک‌بار در تلگرام به ربات `/start` بدهید و بعد `python .workbuddy-ai/n8n-rebuild/finish_telegram.py` اجرا شود (یا chatId را دستی در n8n ست کنید).
+
 ```bash
 # از Bash خود PythonAnywhere یا هر جای دیگر
 curl https://ario-shop-proxy.n8ncloudflare0325.workers.dev/
