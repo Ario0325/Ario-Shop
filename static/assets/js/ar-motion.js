@@ -678,9 +678,95 @@
     }
 
     /* ----------------------------------------------------------------------
+       Home hero slider — accessible crossfade with pause on hover/focus
+       ---------------------------------------------------------------------- */
+    function initHeroSlider() {
+        var rootEl = $("[data-ar-hero-slider]");
+        if (!rootEl) return;
+
+        var slides = $$("[data-ar-hero-slide]", rootEl);
+        var dots = $$("[data-ar-hero-dot]", rootEl);
+        if (slides.length < 2) return;
+
+        var index = Math.max(0, slides.findIndex(function (s) { return s.classList.contains("is-active"); }));
+        var timer = 0;
+        var hovering = false;
+        var focusInside = false;
+
+        var paint = function (next) {
+            index = (next + slides.length) % slides.length;
+            slides.forEach(function (slide, i) {
+                var active = i === index;
+                slide.classList.toggle("is-active", active);
+                slide.setAttribute("aria-hidden", active ? "false" : "true");
+                if ("inert" in slide) slide.inert = !active;
+            });
+            dots.forEach(function (dot, i) {
+                var active = i === index;
+                dot.classList.toggle("is-active", active);
+                dot.setAttribute("aria-current", active ? "true" : "false");
+            });
+        };
+
+        var stop = function () {
+            if (timer) { clearInterval(timer); timer = 0; }
+        };
+
+        var start = function () {
+            stop();
+            if (reduce.matches || hovering || focusInside || doc.hidden) return;
+            timer = setInterval(function () { paint(index + 1); }, 6800);
+        };
+
+        var go = function (next) { paint(next); start(); };
+
+        dots.forEach(function (dot, i) {
+            on(dot, "click", function () { go(i); });
+        });
+        var prev = $("[data-ar-hero-prev]", rootEl);
+        var next = $("[data-ar-hero-next]", rootEl);
+        on(prev, "click", function () { go(index - 1); });
+        on(next, "click", function () { go(index + 1); });
+
+        on(rootEl, "keydown", function (e) {
+            if (e.key === "ArrowLeft") { e.preventDefault(); go(index + 1); }
+            if (e.key === "ArrowRight") { e.preventDefault(); go(index - 1); }
+        });
+
+        /* touch swipe (RTL: swipe to the left reveals the next slide) */
+        var touchX = 0, touchY = 0, touchT = 0;
+        on(rootEl, "touchstart", function (e) {
+            if (!e.touches || e.touches.length !== 1) return;
+            touchX = e.touches[0].clientX;
+            touchY = e.touches[0].clientY;
+            touchT = Date.now();
+        }, { passive: true });
+        on(rootEl, "touchend", function (e) {
+            if (!e.changedTouches || !e.changedTouches.length) return;
+            var dx = e.changedTouches[0].clientX - touchX;
+            var dy = e.changedTouches[0].clientY - touchY;
+            if (Math.abs(dx) < 42 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+            if (Date.now() - touchT > 700) return;
+            go(dx < 0 ? index + 1 : index - 1);
+        }, { passive: true });
+        on(rootEl, "mouseenter", function () { hovering = true; stop(); });
+        on(rootEl, "mouseleave", function () { hovering = false; start(); });
+        on(rootEl, "focusin", function () { focusInside = true; stop(); });
+        on(rootEl, "focusout", function (e) {
+            if (!rootEl.contains(e.relatedTarget)) { focusInside = false; start(); }
+        });
+        on(doc, "visibilitychange", start);
+        if (reduce.addEventListener) reduce.addEventListener("change", start);
+
+        paint(index);
+        start();
+    }
+
+    /* ----------------------------------------------------------------------
        Boot
        ---------------------------------------------------------------------- */
     var boot = function () {
+        initHeroSlider();
         initMarqueeToggle();
         initNavInk();
         initTabInk();
@@ -698,5 +784,5 @@
     if (doc.readyState === "loading") on(doc, "DOMContentLoaded", boot);
     else boot();
 
-    window.ArioMotion = { version: "2026-12-22a" };
+    window.ArioMotion = { version: "2026-12-22g" };
 })();

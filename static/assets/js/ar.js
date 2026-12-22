@@ -106,7 +106,7 @@
     function paintTheme(theme) {
         root.setAttribute("data-theme", theme);
         var meta = doc.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute("content", theme === "dark" ? "#150A10" : "#24101B");
+        if (meta) meta.setAttribute("content", theme === "dark" ? "#1d1715" : "#b3aaa4");
         $$("[data-ar-theme-toggle]").forEach(function (btn) {
             var isDark = theme === "dark";
             btn.setAttribute("aria-pressed", isDark ? "true" : "false");
@@ -773,10 +773,24 @@
 
         var buybar = $(".ar-buybar");
         var mainForm = doc.getElementById("ar-product-form");
-        if (buybar && mainForm && "IntersectionObserver" in window) {
-            new IntersectionObserver(function (entries) {
-                buybar.classList.toggle("is-visible", !entries[0].isIntersecting);
-            }, { threshold: 0 }).observe(mainForm);
+        if (buybar && mainForm) {
+            /* Surface the sticky bar only after the customer has scrolled past
+               the real add-to-cart form. Showing it while the form is still
+               below the fold covers the product title on short phones. A
+               scroll/rAF check (not IntersectionObserver) also stays correct
+               after instant jumps such as "back to top" or anchor links. */
+            var buybarTick = false;
+            var syncBuybar = function () {
+                buybar.classList.toggle("is-visible", mainForm.getBoundingClientRect().bottom <= 0);
+            };
+            var queueBuybar = function () {
+                if (buybarTick) return;
+                buybarTick = true;
+                requestAnimationFrame(function () { buybarTick = false; syncBuybar(); });
+            };
+            on(window, "scroll", queueBuybar, { passive: true });
+            on(window, "resize", queueBuybar, { passive: true });
+            syncBuybar();
         }
     }
 

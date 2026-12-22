@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#24101B">
+    <meta name="theme-color" content="#b3aaa4">
 
     <title>{% block title %}فروشگاه اینترنتی آریو شاپ{% endblock %}</title>
     <meta name="description" content="{% block meta_description %}آریو شاپ، فروشگاه اینترنتی با انتخاب گسترده‌ای از محصولات اصل، ارسال سریع و پرداخت امن.{% endblock %}">
@@ -46,7 +46,7 @@
             : !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (dark) d.setAttribute('data-theme', 'dark');
         var mt = document.querySelector('meta[name="theme-color"]');
-        if (mt) mt.setAttribute('content', dark ? '#150A10' : '#24101B');
+        if (mt) mt.setAttribute('content', dark ? '#1d1715' : '#b3aaa4');
         try {
             if (sessionStorage.getItem('ar-loaded') !== '1') d.classList.add('is-preloading');
         } catch (e) {

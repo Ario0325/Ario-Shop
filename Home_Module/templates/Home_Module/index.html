@@ -7,134 +7,180 @@
 {% block meta_description %}خرید آنلاین از آریو شاپ؛ منتخبی از پوشاک، کیف و اکسسوری با ضمانت اصالت، ارسال سریع و بازگشت ۷ روزه کالا.{% endblock %}
 {% block og_title %}آریو شاپ | منتخبی از پوشاک، کیف و اکسسوری{% endblock %}
 {% block og_description %}خرید آنلاین از آریو شاپ؛ منتخبی از پوشاک، کیف و اکسسوری با ضمانت اصالت، ارسال سریع و بازگشت ۷ روزه کالا.{% endblock %}
-{% block og_image %}{{ seo_base_url }}{% static 'assets/images/v2/hero-main.webp' %}{% endblock %}
-{% block og_image_alt %}کالکشن آریو شاپ — بافت تور و پارچه{% endblock %}
+{% block og_image %}{{ seo_base_url }}{% static 'assets/images/glass/hero-model.webp' %}{% endblock %}
+{% block og_image_alt %}کالکشن شیشه‌ای آریو شاپ — لطافت آلویی در هر تار و پود{% endblock %}
+{% block body_class %}ar-home ar-glass-page{% endblock %}
 {% block head_preload %}
 <!-- LCP image is announced before the font preloads so it wins the first
      bandwidth slice on slow mobile connections. -->
 <link rel="preload" as="image"
-      href="{% static 'assets/images/v2/hero-main.webp' %}"
-      imagesrcset="{% static 'assets/images/v2/hero-main-640.webp' %} 640w, {% static 'assets/images/v2/hero-main.webp' %} 778w"
-      imagesizes="(max-width: 768px) 100vw, (max-width: 1024px) 100vw, 58vw"
+      href="{% static 'assets/images/glass/hero-model.webp' %}"
+      imagesrcset="{% static 'assets/images/glass/hero-model-640.webp' %} 640w, {% static 'assets/images/glass/hero-model.webp' %} 1024w"
+      imagesizes="(max-width: 768px) 100vw, 58vw"
       fetchpriority="high">
 {% endblock %}
 
 {% block content %}
 {% url 'products:list' as shop_url %}
 
-<!-- ══ هیرو بنتو ══════════════════════════════════════════════════════════ -->
-<section class="ar-container">
-    <div class="ar-hero">
-        <div class="ar-bento">
+<!-- ══ هیرو شیشه‌ای: پنل دودی (چپ) + کارت تصویر (راست) ═══════════════════ -->
+<section class="ar-container ar-hero-glass" aria-label="کالکشن ویژه آریو شاپ">
+    <div class="ar-hero-slider" data-ar-hero-slider>
+        <div class="ar-hero-slides">
 
-            <a class="ar-tile ar-tile--hero ar-bento__main" href="{% url 'products:list' %}">
-                <img class="ar-tile__img"
-                     src="{% static 'assets/images/v2/hero-main.webp' %}"
-                     srcset="{% static 'assets/images/v2/hero-main-640.webp' %} 640w, {% static 'assets/images/v2/hero-main.webp' %} 778w"
-                     sizes="(max-width: 768px) 100vw, (max-width: 1024px) 100vw, 58vw"
-                     alt="بافت تور و پارچه در کالکشن آریو شاپ" width="778" height="640"
-                     fetchpriority="high" decoding="async">
-                <span class="ar-tile__veil" aria-hidden="true"></span>
-                <span class="ar-tile__flag"><i class="icon-star" aria-hidden="true"></i> کالکشن ۱۴۰۵</span>
-                <span class="ar-tile__body">
-                    <span class="ar-tile__eyebrow">فصل تازه، رنگ تازه</span>
-                    <h1 class="ar-tile__title">
-                        <span class="ar-line"><span>لطافت آلویی،</span></span>
-                        <span class="ar-line"><span>در هر تار و پود</span></span>
-                    </h1>
-                    <span class="ar-tile__cta">دیدن کالکشن <i class="icon-long-arrow-left" aria-hidden="true"></i></span>
-                </span>
-            </a>
-
-            <div class="ar-bento__panel">
-                <div>
-                    <span class="ar-tile__eyebrow">چرا آریو شاپ؟</span>
-                    <h2 class="ar-bento__title">انتخابی که <em>شبیه شماست</em></h2>
-                    <p class="ar-bento__text">
-                        هر محصول را با دقت انتخاب می‌کنیم؛ از جنس پارچه تا دوخت و
-                        بسته‌بندی. خرید شما باید همان‌قدر خوب باشد که انتظار دارید.
+            <article class="ar-hero-slide is-active" data-ar-hero-slide aria-hidden="false">
+                <div class="ar-hero-slide__media">
+                    <picture>
+                        <source media="(max-width: 720px)" srcset="{% static 'assets/images/glass/hero-model-640.webp' %}">
+                        <img src="{% static 'assets/images/glass/hero-model.webp' %}"
+                             alt="بانویی با موهای بلوند موج‌دار و پیراهن توری شامپاینی در استودیویی دودی و گرم"
+                             width="1024" height="1536" fetchpriority="high" decoding="async">
+                    </picture>
+                    <span class="ar-hero-slide__scrim" aria-hidden="true"></span>
+                    <a class="ar-hero-slide__caption" href="{{ shop_url }}">
+                        <strong>لطافت آلویی،<br>در هر تار و پود</strong>
+                        <span class="ar-hero-slide__more">بیشتر بدانید <i class="icon-long-arrow-left" aria-hidden="true"></i></span>
+                    </a>
+                </div>
+                <div class="ar-hero-slide__panel">
+                    <h1 class="ar-hero-slide__title">انتخابی از<br>شیشه شفافمان</h1>
+                    <p class="ar-hero-slide__text">
+                        با کیفیت، طراحی مینیمال و قیمت مناسب؛ منتخبی از پوشاک، کیف و اکسسوری
+                        برای استایلی که ماندگار است.
                     </p>
-                </div>
-                <div>
-                    <div class="ar-bento__actions">
-                        <a class="ar-btn ar-btn--gold" href="{% url 'products:list' %}">
-                            شروع خرید <i class="icon-long-arrow-left" aria-hidden="true"></i>
+                    <div class="ar-hero-slide__actions">
+                        <a class="ar-btn ar-btn--glass" href="{{ shop_url }}">
+                            مشاهده محصولات <i class="icon-long-arrow-left" aria-hidden="true"></i>
                         </a>
-                        <a class="ar-btn ar-btn--ghost-light" href="{% url 'AboutUs_Module:about' %}">قصه آریو</a>
+                        <a class="ar-btn ar-btn--ghost" href="{% url 'contact' %}">
+                            <i class="icon-headphones" aria-hidden="true"></i> مشاوره خرید
+                        </a>
                     </div>
-                    <div class="ar-bento__meta">
-                        <div class="ar-bento__stat"><b data-ar-countup="1200">+۱۲۰۰</b><span>محصول منتخب</span></div>
-                        <div class="ar-bento__stat"><b data-ar-countup="8500">+۸۵۰۰</b><span>مشتری راضی</span></div>
-                        <div class="ar-bento__stat"><b>۷ روز</b><span>ضمانت بازگشت</span></div>
+                    <ul class="ar-hero-trust" aria-label="مزیت‌های خرید از آریو شاپ">
+                        <li><i class="icon-truck" aria-hidden="true"></i><span>ارسال سریع</span></li>
+                        <li><i class="icon-check-circle-o" aria-hidden="true"></i><span>پرداخت امن</span></li>
+                        <li><i class="icon-rotate-left" aria-hidden="true"></i><span>بازگشت آسان</span></li>
+                    </ul>
+                </div>
+            </article>
+
+            <article class="ar-hero-slide" data-ar-hero-slide aria-hidden="true" inert>
+                <div class="ar-hero-slide__media ar-hero-slide__media--detail">
+                    <img src="{% static 'assets/images/v2/hero-main.webp' %}"
+                         srcset="{% static 'assets/images/v2/hero-main-640.webp' %} 640w, {% static 'assets/images/v2/hero-main.webp' %} 778w"
+                         sizes="(max-width: 768px) 100vw, 60vw"
+                         alt="بافت تور و پارچه در کالکشن آریو شاپ" width="778" height="640" loading="lazy" decoding="async">
+                    <span class="ar-hero-slide__scrim" aria-hidden="true"></span>
+                    <a class="ar-hero-slide__caption" href="{{ shop_url }}?sort=date">
+                        <strong>جزئیاتی که دیده می‌شوند،<br>کیفیتی که می‌ماند</strong>
+                        <span class="ar-hero-slide__more">تازه‌های کالکشن <i class="icon-long-arrow-left" aria-hidden="true"></i></span>
+                    </a>
+                </div>
+                <div class="ar-hero-slide__panel">
+                    <h2 class="ar-hero-slide__title">کالکشن ۱۴۰۵،<br>منتخب فصل</h2>
+                    <p class="ar-hero-slide__text">
+                        پارچه‌های دست‌چین‌شده، دوخت تمیز و طراحی بی‌زمان؛ قطعه‌هایی که سال‌ها
+                        همراه استایل شما می‌مانند.
+                    </p>
+                    <div class="ar-hero-slide__actions">
+                        <a class="ar-btn ar-btn--glass" href="{{ shop_url }}?sort=date">
+                            تازه‌های کالکشن <i class="icon-long-arrow-left" aria-hidden="true"></i>
+                        </a>
+                        <a class="ar-btn ar-btn--ghost" href="{{ shop_url }}?sort=rating">منتخب مشتریان</a>
                     </div>
                 </div>
-            </div>
+            </article>
 
-            <div class="ar-bento__pair">
-                <a class="ar-tile" href="{% url 'products:list' %}">
-                    <img class="ar-tile__img" src="{% static 'assets/images/v2/bento-edit.webp' %}"
-                         alt="کالکشن کیف و اکسسوری" width="370" height="320" loading="lazy" decoding="async">
-                    <span class="ar-tile__veil" aria-hidden="true"></span>
-                    <span class="ar-tile__body">
-                        <span class="ar-tile__eyebrow">کیف و اکسسوری</span>
-                        <span class="ar-tile__title">جزئیاتِ تمام‌کننده</span>
-                    </span>
-                </a>
-                <a class="ar-tile" href="{% url 'products:list' %}">
-                    <img class="ar-tile__img" src="{% static 'assets/images/v2/bento-wide.webp' %}"
-                         alt="پیشنهادهای ویژه آریو شاپ" width="280" height="280" loading="lazy" decoding="async">
-                    <span class="ar-tile__veil" aria-hidden="true"></span>
-                    <span class="ar-tile__body">
-                        <span class="ar-tile__eyebrow">پیشنهاد امروز</span>
-                        <span class="ar-tile__title">تا ۴۰٪ تخفیف</span>
-                    </span>
-                </a>
-            </div>
+            <article class="ar-hero-slide" data-ar-hero-slide aria-hidden="true" inert>
+                <div class="ar-hero-slide__media ar-hero-slide__media--editorial">
+                    <picture>
+                        <source media="(max-width: 720px)" srcset="{% static 'assets/images/glass/promo-editorial-900.webp' %}">
+                        <img src="{% static 'assets/images/glass/promo-editorial.webp' %}"
+                             alt="استایل روز با پالتو بژ، یقه‌اسکی مشکی و عینک آفتابی" width="1536" height="1024"
+                             loading="lazy" decoding="async">
+                    </picture>
+                    <span class="ar-hero-slide__scrim" aria-hidden="true"></span>
+                    <a class="ar-hero-slide__caption" href="{{ shop_url }}?sort=popularity">
+                        <strong>استایل روز،<br>با انتخابی از جنس شما</strong>
+                        <span class="ar-hero-slide__more">دیدن پیشنهادها <i class="icon-long-arrow-left" aria-hidden="true"></i></span>
+                    </a>
+                </div>
+                <div class="ar-hero-slide__panel">
+                    <h2 class="ar-hero-slide__title">راهنمای استایل<br>آریو شاپ</h2>
+                    <p class="ar-hero-slide__text">
+                        ترکیب‌های ساده و شیک برای روزهای کاری، دورهمی‌های آخر هفته و
+                        لحظه‌هایی که می‌خواهید متفاوت دیده شوید.
+                    </p>
+                    <div class="ar-hero-slide__actions">
+                        <a class="ar-btn ar-btn--glass" href="{{ shop_url }}?sort=popularity">
+                            دیدن پیشنهادها <i class="icon-long-arrow-left" aria-hidden="true"></i>
+                        </a>
+                        <a class="ar-btn ar-btn--ghost" href="{% url 'AboutUs_Module:about' %}">راهنمای استایل</a>
+                    </div>
+                </div>
+            </article>
 
+        </div>
+
+        <div class="ar-hero-ui">
+            <div class="ar-hero-dots" aria-label="انتخاب اسلاید کالکشن">
+                <button type="button" class="is-active" data-ar-hero-dot aria-label="نمایش اسلاید ۱" aria-current="true"></button>
+                <button type="button" data-ar-hero-dot aria-label="نمایش اسلاید ۲" aria-current="false"></button>
+                <button type="button" data-ar-hero-dot aria-label="نمایش اسلاید ۳" aria-current="false"></button>
+            </div>
+            <div class="ar-hero-arrows">
+                <button type="button" data-ar-hero-prev aria-label="اسلاید قبلی"><i class="icon-angle-right" aria-hidden="true"></i></button>
+                <button type="button" data-ar-hero-next aria-label="اسلاید بعدی"><i class="icon-angle-left" aria-hidden="true"></i></button>
+            </div>
         </div>
     </div>
 </section>
 
-<!-- ══ نوار تعهدها ═════════════════════════════════════════════════════════ -->
-<div class="ar-marquee">
-    <div class="ar-marquee__track">
-        <span class="ar-marquee__item"><i class="icon-truck" aria-hidden="true"></i> ارسال رایگان سفارش‌های بالای ۵۰۰ هزار تومان</span>
-        <span class="ar-marquee__item"><i class="icon-rotate-left" aria-hidden="true"></i> بازگشت ۷ روزه، بدون قید و شرط</span>
-        <span class="ar-marquee__item"><i class="icon-certificate" aria-hidden="true"></i> ضمانت اصالت و کیفیت همه کالاها</span>
-        <span class="ar-marquee__item"><i class="icon-headphones" aria-hidden="true"></i> پشتیبانی واقعی، هر روز ۹ تا ۲۱</span>
-        <span class="ar-marquee__item" aria-hidden="true"><i class="icon-truck" aria-hidden="true"></i> ارسال رایگان سفارش‌های بالای ۵۰۰ هزار تومان</span>
-        <span class="ar-marquee__item" aria-hidden="true"><i class="icon-rotate-left" aria-hidden="true"></i> بازگشت ۷ روزه، بدون قید و شرط</span>
-        <span class="ar-marquee__item" aria-hidden="true"><i class="icon-certificate" aria-hidden="true"></i> ضمانت اصالت و کیفیت همه کالاها</span>
-        <span class="ar-marquee__item" aria-hidden="true"><i class="icon-headphones" aria-hidden="true"></i> پشتیبانی واقعی، هر روز ۹ تا ۲۱</span>
-    </div>
-    <button class="ar-marquee__pause" type="button" data-ar-marquee-toggle aria-pressed="false" aria-label="توقف نوار اطلاع‌رسانی">
-        <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">
-            <path class="ar-pause-bars" d="M3 1.6h2.1v8.8H3zM6.9 1.6H9v8.8H6.9z"/>
-            <path class="ar-pause-play" d="M3.2 1.5L10 6l-6.8 4.5z"/>
-        </svg>
-    </button>
-</div>
-
-<!-- ══ دسته‌بندی‌ها ════════════════════════════════════════════════════════ -->
+<!-- ══ دسته‌بندی‌ها + دو پیشنهاد شیشه‌ای کنار عنوان ═══════════════════════ -->
 {% if main_categories %}
-<section class="ar-container ar-section--tight">
-    {% include 'shared/section_head.html' with title="از کجا شروع کنیم؟" eyebrow="دسته‌بندی‌ها" desc="مسیر خریدتان را بر اساس سلیقه‌تان انتخاب کنید." more_url=shop_url more_text="همه محصولات" %}
+<section class="ar-container ar-section--tight ar-cats-section">
+    <div class="ar-cats-head">
+        <div class="ar-cats-head__text" data-ar-reveal="head">
+            <span class="ar-eyebrow">دسته‌بندی‌ها</span>
+            <h2 class="ar-section-title">از کجا شروع کنیم؟</h2>
+            <p class="ar-section-desc">دسته مورد علاقه‌تان را انتخاب کنید و مسیر خرید را ساده‌تر کنید.</p>
+        </div>
+        <div class="ar-glass-promos" aria-label="پیشنهادهای منتخب آریو شاپ">
+            <a class="ar-glass-promo" href="{{ shop_url }}?sort=price_low" data-ar-reveal data-ar-delay="1">
+                <span class="ar-glass-promo__media">
+                    <img src="{% static 'assets/images/v2/bento-edit.webp' %}" alt="کیف حصیری تابستانی" width="370" height="320" loading="lazy" decoding="async">
+                </span>
+                <span class="ar-glass-promo__arrow" aria-hidden="true"><i class="icon-angle-left"></i></span>
+                <span class="ar-glass-promo__body">
+                    <span class="ar-glass-promo__eyebrow">پیشنهاد ویژه</span>
+                    <strong class="ar-glass-promo__title">تا ۷۰٪ تخفیف</strong>
+                </span>
+            </a>
+            <a class="ar-glass-promo" href="{{ shop_url }}?sort=rating" data-ar-reveal data-ar-delay="2">
+                <span class="ar-glass-promo__media">
+                    <img src="{% static 'assets/images/v2/hero-main.webp' %}" alt="بافت تور و پارچه کالکشن آریو" width="370" height="320" loading="lazy" decoding="async">
+                </span>
+                <span class="ar-glass-promo__arrow" aria-hidden="true"><i class="icon-angle-left"></i></span>
+                <span class="ar-glass-promo__body">
+                    <span class="ar-glass-promo__eyebrow">منتخب استایلیست</span>
+                    <strong class="ar-glass-promo__title">خریدهای تمام‌کننده</strong>
+                </span>
+            </a>
+        </div>
+    </div>
     <div class="ar-cats">
         {% for category in main_categories %}
         <a class="ar-cat" href="{{ category.get_absolute_url }}" data-ar-reveal>
             <span class="ar-cat__media">
                 {% if category.image %}
                 {% thumb_url category.image 400 as cat_src %}
-                <img src="{{ cat_src }}" alt="{{ category.name }}"
+                <img src="{{ cat_src }}" alt=""
                      width="240" height="300" loading="lazy" decoding="async">
                 {% else %}
                 <span class="ar-cat__fallback"><i class="icon-tag" aria-hidden="true"></i></span>
                 {% endif %}
             </span>
-            <span class="ar-cat__name">
-                {{ category.name }}
-                <span class="ar-cat__count">{{ category.active_product_count|ar_digits }} محصول</span>
-            </span>
+            <span class="ar-cat__name">{{ category.name }}</span>
         </a>
         {% endfor %}
     </div>
@@ -145,7 +191,7 @@
 <section class="ar-container ar-section--tight">
     {% if new_products %}
     <div class="ar-shelf" data-ar-shelf-root>
-        {% include 'shared/section_head.html' with title="جدیدترین محصولات" eyebrow="تازه رسیده" desc="اولین نفر باشید که تازه‌های این هفته را می‌بیند." more_url=shop_url more_text="مشاهده همه" shelf=True %}
+        {% include 'shared/section_head.html' with title="جدیدترین محصولات" eyebrow="تازه رسیده" desc="جدیدترین محصولات فروشگاه ما را ببینید." more_url=shop_url more_text="مشاهده همه" shelf=True %}
 
         <div class="ar-shelf__track" data-ar-shelf>
             {% for product in new_products %}
@@ -158,60 +204,64 @@
     {% endif %}
 </section>
 
-<!-- ══ داستان + پیشنهاد ═══════════════════════════════════════════════════ -->
+<!-- ══ پیشنهاد ویژه + استایل: یک پنل شیشه‌ای تیره ══════════════════════════ -->
 <section class="ar-container ar-section--tight">
-    <div class="ar-split">
-        <a class="ar-split__story ar-tile" href="{% url 'AboutUs_Module:about' %}" data-ar-reveal>
-            <img src="{% static 'assets/images/v2/promo-story.webp' %}"
-                 alt="استایل منتخب از کالکشن آریو شاپ"
-                 width="1600" height="667" loading="lazy" decoding="async">
-            <span class="ar-tile__veil" aria-hidden="true"></span>
-            <span class="ar-tile__body">
-                <span class="ar-tile__eyebrow">پشت صحنه آریو</span>
-                <span class="ar-tile__title">چطور هر قطعه را برای شما انتخاب می‌کنیم؟</span>
-                <span class="ar-tile__cta">خواندن داستان ما <i class="icon-long-arrow-left" aria-hidden="true"></i></span>
+    <div class="ar-promo-duo">
+        <a class="ar-promo-card ar-promo-card--editorial" href="{% url 'AboutUs_Module:about' %}" data-ar-reveal>
+            <picture>
+                <source media="(max-width: 720px)" srcset="{% static 'assets/images/glass/promo-editorial-900.webp' %}">
+                <img src="{% static 'assets/images/glass/promo-editorial.webp' %}"
+                     alt="استایل منتخب آریو شاپ با پالتو بژ و عینک آفتابی" width="1536" height="1024" loading="lazy" decoding="async">
+            </picture>
+            <span class="ar-promo-card__veil" aria-hidden="true"></span>
+            <span class="ar-promo-card__content">
+                <span class="ar-promo-card__title">چطور در کیف پنهانیت<br>شما انتخاب می‌کنید؟</span>
+                <span class="ar-tile__cta">مشاهده راهنما <i class="icon-long-arrow-left" aria-hidden="true"></i></span>
             </span>
         </a>
 
-        <div class="ar-split__offer" data-ar-reveal data-ar-delay="1">
-            <div>
-                <span class="ar-offer__eyebrow"><i class="icon-gift" aria-hidden="true"></i> پیشنهاد ویژه آخر هفته</span>
-                <h2 class="ar-offer__title">۱۵٪ تخفیف روی منتخب اکسسوری</h2>
-                <p class="ar-offer__text">
-                    تا پایان روز جمعه با کد «<span dir="ltr">ARIO15</span>» روی محصولات منتخب اکسسوری
-                    تخفیف بگیرید. موجودی محدود است.
-                </p>
-            </div>
-            <div data-ar-countdown>
-                <div class="ar-count" role="timer" aria-label="زمان باقی‌مانده تا پایان پیشنهاد">
-                    <div class="ar-count__cell">
-                        <span class="ar-count__num" data-cd="days">۰۰</span>
-                        <span class="ar-count__label">روز</span>
-                    </div>
-                    <div class="ar-count__cell">
-                        <span class="ar-count__num" data-cd="hours">۰۰</span>
-                        <span class="ar-count__label">ساعت</span>
-                    </div>
-                    <div class="ar-count__cell">
-                        <span class="ar-count__num" data-cd="minutes">۰۰</span>
-                        <span class="ar-count__label">دقیقه</span>
-                    </div>
-                    <div class="ar-count__cell">
-                        <span class="ar-count__num" data-cd="seconds">۰۰</span>
-                        <span class="ar-count__label">ثانیه</span>
+        <article class="ar-promo-card ar-promo-card--sale" data-ar-reveal data-ar-delay="1">
+            <div class="ar-promo-card__row">
+                <div class="ar-promo-card__content">
+                    <h2 class="ar-offer__title">۷۰٪ تخفیف ویژه<br>مشتی اکسسوری</h2>
+                    <p class="ar-offer__text">
+                        فرصت را از دست ندهید و استایل خود را با بهترین تخفیف‌ها کامل کنید؛
+                        با کد «<span dir="ltr">ARIO15</span>» تا پایان هفته.
+                    </p>
+                </div>
+                <div data-ar-countdown>
+                    <div class="ar-count" role="timer" aria-label="زمان باقی‌مانده تا پایان پیشنهاد">
+                        <div class="ar-count__cell">
+                            <span class="ar-count__num" data-cd="days">۰۰</span>
+                            <span class="ar-count__label">روز</span>
+                        </div>
+                        <div class="ar-count__cell">
+                            <span class="ar-count__num" data-cd="hours">۰۰</span>
+                            <span class="ar-count__label">ساعت</span>
+                        </div>
+                        <div class="ar-count__cell">
+                            <span class="ar-count__num" data-cd="minutes">۰۰</span>
+                            <span class="ar-count__label">دقیقه</span>
+                        </div>
+                        <div class="ar-count__cell">
+                            <span class="ar-count__num" data-cd="seconds">۰۰</span>
+                            <span class="ar-count__label">ثانیه</span>
+                        </div>
                     </div>
                 </div>
-                <a class="ar-btn ar-btn--primary ar-btn--block mt-4" href="{% url 'products:list' %}">
-                    خرید با تخفیف <i class="icon-long-arrow-left" aria-hidden="true"></i>
+            </div>
+            <div class="ar-promo-card__actions">
+                <a class="ar-btn ar-btn--glass" href="{{ shop_url }}?sort=price_low">
+                    مشاهده پیشنهاد <i class="icon-angle-left" aria-hidden="true"></i>
                 </a>
             </div>
-        </div>
+        </article>
     </div>
 </section>
 
 <!-- ══ پرفروش‌ها ══════════════════════════════════════════════════════════ -->
 {% if trending_products %}
-<section class="ar-band">
+<section class="ar-band ar-band--glass">
     <div class="ar-container">
         <div class="ar-shelf" data-ar-shelf-root>
             {% include 'shared/section_head.html' with title="محبوب‌های این ماه" eyebrow="انتخاب مشتریان" desc="محصولاتی که بیشترین سفارش و رضایت را داشته‌اند." more_url=shop_url|add:"?sort=popularity" more_text="مشاهده همه" shelf=True %}
@@ -251,7 +301,7 @@
                 <div class="ar-join__row">
                     <input id="join-email" type="email" name="email" dir="ltr"
                            autocomplete="email" placeholder="you@example.com" required>
-                    <button class="ar-btn ar-btn--gold" type="submit">
+                    <button class="ar-btn ar-btn--glass" type="submit">
                         عضویت <i class="icon-long-arrow-left" aria-hidden="true"></i>
                     </button>
                 </div>
@@ -260,5 +310,27 @@
         </div>
     </div>
 </section>
+
+<!-- ══ نوار تعهدها ═════════════════════════════════════════════════════════ -->
+<div class="ar-container">
+    <div class="ar-marquee">
+        <div class="ar-marquee__track">
+            <span class="ar-marquee__item"><i class="icon-truck" aria-hidden="true"></i> ارسال رایگان سفارش‌های بالای ۵۰۰ هزار تومان</span>
+            <span class="ar-marquee__item"><i class="icon-rotate-left" aria-hidden="true"></i> بازگشت ۷ روزه، بدون قید و شرط</span>
+            <span class="ar-marquee__item"><i class="icon-certificate" aria-hidden="true"></i> ضمانت اصالت و کیفیت همه کالاها</span>
+            <span class="ar-marquee__item"><i class="icon-headphones" aria-hidden="true"></i> پشتیبانی واقعی، هر روز ۹ تا ۲۱</span>
+            <span class="ar-marquee__item" aria-hidden="true"><i class="icon-truck" aria-hidden="true"></i> ارسال رایگان سفارش‌های بالای ۵۰۰ هزار تومان</span>
+            <span class="ar-marquee__item" aria-hidden="true"><i class="icon-rotate-left" aria-hidden="true"></i> بازگشت ۷ روزه، بدون قید و شرط</span>
+            <span class="ar-marquee__item" aria-hidden="true"><i class="icon-certificate" aria-hidden="true"></i> ضمانت اصالت و کیفیت همه کالاها</span>
+            <span class="ar-marquee__item" aria-hidden="true"><i class="icon-headphones" aria-hidden="true"></i> پشتیبانی واقعی، هر روز ۹ تا ۲۱</span>
+        </div>
+        <button class="ar-marquee__pause" type="button" data-ar-marquee-toggle aria-pressed="false" aria-label="توقف نوار اطلاع‌رسانی">
+            <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+                <path class="ar-pause-bars" d="M3 1.6h2.1v8.8H3zM6.9 1.6H9v8.8H6.9z"/>
+                <path class="ar-pause-play" d="M3.2 1.5L10 6l-6.8 4.5z"/>
+            </svg>
+        </button>
+    </div>
+</div>
 
 {% endblock %}

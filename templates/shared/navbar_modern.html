@@ -54,10 +54,12 @@
                 <span class="ar-omni__icon" aria-hidden="true"><i class="icon-search"></i></span>
                 <label for="arOmniSearch" class="ar-sr-only">جستجوی محصولات</label>
                 <input id="arOmniSearch" type="search" name="q" value="{{ query|default:'' }}"
-                       placeholder="جستجو در میان محصولات آریو شاپ…" autocomplete="off"
+                       placeholder="جستجو در آریو شاپ…" autocomplete="off"
                        data-ar-suggest data-ar-suggest-url="{% url 'products:suggest' %}">
                 <kbd class="ar-omni__kbd" aria-hidden="true">Ctrl K</kbd>
-                <button class="ar-omni__submit" type="submit">جستجو</button>
+                <button class="ar-omni__submit" type="submit" aria-label="جستجو">
+                    <i class="icon-search" aria-hidden="true"></i>
+                </button>
             </form>
 
             <div class="ar-hdr__actions">
@@ -81,7 +83,8 @@
                 </button>
 
                 {% if user.is_authenticated %}
-                <a class="ar-action ar-action--user" href="{% url 'accounts:dashboard' %}">
+                <a class="ar-action ar-action--user" href="{% url 'accounts:dashboard' %}"
+                   aria-label="حساب کاربری {{ user.get_full_name|default:user.get_username }}">
                     <i class="icon-user" aria-hidden="true"></i>
                     <span class="ar-action__text">
                         <span class="ar-action__eyebrow">حساب من</span>
@@ -89,7 +92,8 @@
                     </span>
                 </a>
                 {% else %}
-                <a class="ar-action ar-action--user" href="{% url 'accounts:login_register' %}">
+                <a class="ar-action ar-action--user" href="{% url 'accounts:login_register' %}"
+                   aria-label="ورود یا ثبت‌نام">
                     <i class="icon-user" aria-hidden="true"></i>
                     <span class="ar-action__text">
                         <span class="ar-action__eyebrow">خوش آمدید</span>

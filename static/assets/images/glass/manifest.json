@@ -1,0 +1,60 @@
+{
+  "assets": [
+    {
+      "filename": "aurora-silk.webp",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 51540,
+      "alt": "پس‌زمینه انتزاعی ابریشمی با موج‌های شیشه‌ای و رگه‌های نور شامپاینی روی بستر دودی گرم"
+    },
+    {
+      "filename": "aurora-silk-960.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 20502,
+      "alt": ""
+    },
+    {
+      "filename": "silver-silk.webp",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 42382,
+      "alt": "پس‌زمینه انتزاعی ابریشمی نقره‌ای روشن با موج‌های شیشه‌ای مات و رگه‌های نور ملایم"
+    },
+    {
+      "filename": "silver-silk-960.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 17110,
+      "alt": ""
+    },
+    {
+      "filename": "hero-model.webp",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 99850,
+      "alt": "بانویی شیک با موهای بلوند موج‌دار و پیراهن توری مجلسی شتری‌رنگ در استودیویی خاکستری-دودی"
+    },
+    {
+      "filename": "hero-model-640.webp",
+      "width": 640,
+      "height": 960,
+      "bytes": 41256,
+      "alt": ""
+    },
+    {
+      "filename": "promo-editorial.webp",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 61502,
+      "alt": "بانویی با پالتوی کتان بژ، یقه‌اسکی مشکی و عینک آفتابی تیره در نور سینمایی گرم"
+    },
+    {
+      "filename": "promo-editorial-900.webp",
+      "width": 900,
+      "height": 600,
+      "bytes": 32864,
+      "alt": ""
+    }
+  ]
+}
