@@ -23,6 +23,7 @@ class UserVerification(models.Model):
     )
     code = models.CharField(max_length=6, default=generate_otp, verbose_name='کد تأیید')
     is_verified = models.BooleanField(default=False, verbose_name='تأیید شده')
+    attempts = models.PositiveSmallIntegerField(default=0, verbose_name='تلاش‌های ناموفق')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='تاریخ ایجاد')
     expires_at = models.DateTimeField(verbose_name='تاریخ انقضا')
 
@@ -41,6 +42,7 @@ class UserVerification(models.Model):
 
     def refresh_code(self):
         self.code = generate_otp()
+        self.attempts = 0
         expiry = getattr(settings, 'OTP_EXPIRY_MINUTES', 15)
         self.expires_at = timezone.now() + timedelta(minutes=expiry)
         self.save()
@@ -60,6 +62,7 @@ class PasswordResetToken(models.Model):
     )
     code = models.CharField(max_length=6, default=generate_otp, verbose_name='کد بازیابی')
     is_used = models.BooleanField(default=False, verbose_name='استفاده شده')
+    attempts = models.PositiveSmallIntegerField(default=0, verbose_name='تلاش‌های ناموفق')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='تاریخ ایجاد')
     expires_at = models.DateTimeField(verbose_name='تاریخ انقضا')
 
@@ -78,6 +81,7 @@ class PasswordResetToken(models.Model):
 
     def refresh_code(self):
         self.code = generate_otp()
+        self.attempts = 0
         expiry = getattr(settings, 'OTP_EXPIRY_MINUTES', 15)
         self.expires_at = timezone.now() + timedelta(minutes=expiry)
         self.save()

@@ -30,6 +30,9 @@
 | سند | توضیح |
 |---|---|
 | [`reports/BENCHMARK_REPORT.md`](reports/BENCHMARK_REPORT.md) | گزارش بنچمارک، تست و بهینه‌سازی (آذر ۱۴۰۵): نتایج قبل/بعد عملکرد، انتقال به PostgreSQL، امنیت، دسترسی‌پذیری، سئو و توصیه‌های باقی‌مانده |
+| [`reports/SEO_AUDIT_2026-12.md`](reports/SEO_AUDIT_2026-12.md) | بازبینی سئو (آذر ۱۴۰۵): متا و OG، JSON-LD، sitemap با دامنه ثابت، هاست کانونیکال ۳۰۱، robots و اصلاحات |
+| [`reports/ARCHITECTURE_REVIEW_2026-12.md`](reports/ARCHITECTURE_REVIEW_2026-12.md) | بازبینی معماری و طراحی سیستم (آذر ۱۴۰۵): یافته‌ها، اصلاحات اعمال‌شده (چرخه سفارش، OTP، وبهوک‌ها، schema drift) و پیشنهادهای فاز بعد |
+| [`reports/FULL_REVIEW_BENCHMARK_2026-12.md`](reports/FULL_REVIEW_BENCHMARK_2026-12.md) | بازبینی جامع و بنچمارک (آذر ۱۴۰۵): معماری، دیزاین سیستم، سئو، امنیت، سرعت و UX/UI — نتایج Lighthouse و مرورگر واقعی (قبل/بعد)، تست بار، پروفایل کوئری، اصلاحات LCP/تایپوگرافی/تپ‌تارگت/کش Redis و فهرست اولویت‌دار اقدامات باقی‌مانده |
 | [`reports/security_audit_report.md`](reports/security_audit_report.md) | گزارش آدیت امنیتی (ژوئن ۲۰۲۶، تاریخی): ۴۳ یافته و اصلاحات انجام‌شده |
 
 ## آرشیو (تاریخی — نگهداری نمی‌شود)

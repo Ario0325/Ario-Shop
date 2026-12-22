@@ -1,8 +1,8 @@
-from django.contrib.sitemaps import Sitemap
+from Core_Module.sitemaps import PinnedOriginSitemap
 from .models import Product, Category
 
 
-class ProductSitemap(Sitemap):
+class ProductSitemap(PinnedOriginSitemap):
     changefreq = 'daily'
     priority = 0.8
 
@@ -13,7 +13,7 @@ class ProductSitemap(Sitemap):
         return obj.updated_at
 
 
-class CategorySitemap(Sitemap):
+class CategorySitemap(PinnedOriginSitemap):
     changefreq = 'weekly'
     priority = 0.6
 

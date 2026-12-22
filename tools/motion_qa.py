@@ -201,16 +201,34 @@ def run_interactions(browser):
     page.wait_for_timeout(1600)
     res["countUp"] = page.evaluate("() => Array.from(document.querySelectorAll('[data-ar-countup]')).map(e => e.textContent.trim())")
 
-    # theme toggle
-    res["theme"] = page.evaluate("""() => {
+    # theme toggle (paintTheme runs inside startViewTransition on the next frame)
+    res["theme"] = page.evaluate("""async () => {
         const btn = document.querySelector('.ar-action--theme') || document.querySelector('[data-ar-theme-toggle]');
         if (!btn) return null;
         const before = document.documentElement.getAttribute('data-theme');
         btn.click();
+        await new Promise(r => setTimeout(r, 650));
         const after = document.documentElement.getAttribute('data-theme');
         const saved = localStorage.getItem('ar-theme');
         btn.click();
+        await new Promise(r => setTimeout(r, 650));
         return { before, after, saved, restored: document.documentElement.getAttribute('data-theme') };
+    }""")
+
+    # theme switch circular reveal (View Transitions + .ar-theme-vt)
+    res["themeVT"] = page.evaluate("""async () => {
+        const btn = document.querySelector('.ar-action--theme') || document.querySelector('[data-ar-theme-toggle]');
+        if (!btn) return null;
+        const before = document.documentElement.getAttribute('data-theme');
+        btn.click();
+        await new Promise(r => setTimeout(r, 60));
+        const midCls = document.documentElement.classList.contains('ar-theme-vt');
+        const after = document.documentElement.getAttribute('data-theme');
+        await new Promise(r => setTimeout(r, 700));
+        const clsGone = !document.documentElement.classList.contains('ar-theme-vt');
+        btn.click();
+        await new Promise(r => setTimeout(r, 700));
+        return { before, after, midCls, clsGone, restored: document.documentElement.getAttribute('data-theme') };
     }""")
 
     # search panel open
@@ -439,6 +457,82 @@ def run_interactions(browser):
     page.evaluate("() => { const c = document.querySelector('#ar-drawer-nav [data-ar-close], #ar-drawer-nav .ar-drawer__close'); if (c) c.click(); }")
     page.wait_for_timeout(700)
 
+    # mobile bottom nav: shared sliding pill follows the active item and
+    # temporarily moves to Search while the search layer is open.
+    res["bottomNav"] = page.evaluate("""async () => {
+        const nav = document.querySelector('.ar-bottomnav');
+        const ink = document.querySelector('.ar-bnav__ink');
+        const active = nav && nav.querySelector('.is-active');
+        if (!nav || !ink || !active) return null;
+        const ir = ink.getBoundingClientRect();
+        const ic = active.querySelector('i').getBoundingClientRect();
+        const aligned = Math.abs((ir.left + ir.width / 2) - (ic.left + ic.width / 2)) < 2 &&
+                        Math.abs((ir.top + ir.height / 2) - (ic.top + ic.height / 2)) < 2;
+        const searchBtn = nav.querySelector('[data-ar-open="ar-search"]');
+        searchBtn.click();
+        await new Promise(r => setTimeout(r, 550));
+        const tempActive = searchBtn.classList.contains('is-active');
+        const layerOpen = document.getElementById('ar-search').classList.contains('is-open');
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await new Promise(r => setTimeout(r, 600));
+        const restored = active.classList.contains('is-active') && !searchBtn.classList.contains('is-active');
+        return { on: ink.classList.contains('is-on'), aligned, tempActive, layerOpen, restored };
+    }""")
+
+    # cart bottom sheet geometry + swipe-down dismissal
+    page.evaluate("() => document.querySelector('.ar-bottomnav [data-ar-open=\"ar-drawer-cart\"]').click()")
+    page.wait_for_timeout(780)
+    res["cartSheet"] = page.evaluate("""() => {
+        const d = document.getElementById('ar-drawer-cart');
+        if (!d) return null;
+        const r = d.getBoundingClientRect();
+        const cs = getComputedStyle(d);
+        const head = d.querySelector('.ar-drawer__head');
+        const hr = head ? head.getBoundingClientRect() : null;
+        return {
+            open: d.classList.contains('is-open'),
+            bottomGap: Math.round(innerHeight - r.bottom),
+            radius: cs.borderTopLeftRadius,
+            width: Math.round(r.width), vw: innerWidth,
+            hx: hr ? hr.left + hr.width * 0.35 : 0, hy: hr ? hr.top + 12 : 0,
+        };
+    }""")
+    if res["cartSheet"] and res["cartSheet"].get("open"):
+        hx, hy = res["cartSheet"]["hx"], res["cartSheet"]["hy"]
+        page.mouse.move(hx, hy)
+        page.mouse.down()
+        for i in range(1, 9):
+            page.mouse.move(hx, hy + i * 28)
+            page.wait_for_timeout(12)
+        page.mouse.up()
+        page.wait_for_timeout(750)
+        res["cartSheet"]["swipeClosed"] = page.evaluate("() => !document.getElementById('ar-drawer-cart').classList.contains('is-open')")
+
+    # filters bottom sheet on the listing page
+    page.goto(BASE + "/shop/", wait_until="load", timeout=45000)
+    settle(page)
+    page.evaluate("() => { const b = document.querySelector('[data-ar-open=\"ar-filters\"]'); if (b) b.click(); }")
+    page.wait_for_timeout(780)
+    res["filterSheet"] = page.evaluate("""() => {
+        const d = document.getElementById('ar-filters');
+        if (!d) return null;
+        const r = d.getBoundingClientRect();
+        const cs = getComputedStyle(d);
+        const body = d.querySelector('.ar-drawer__body');
+        const actions = d.querySelector('.ar-filters__actions');
+        return {
+            open: d.classList.contains('is-open'),
+            bottomGap: Math.round(innerHeight - r.bottom),
+            radius: cs.borderTopLeftRadius,
+            width: Math.round(r.width), vw: innerWidth,
+            scrolls: body ? body.scrollHeight > body.clientHeight : false,
+            sticky: actions ? getComputedStyle(actions).position : null,
+        };
+    }""")
+    page.screenshot(path=str(OUT / "ix-m-filter-sheet.png"))
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(550)
+
     page.goto(BASE + "/shop/nike-mens-tshirt-sport/", wait_until="load", timeout=45000)
     settle(page)
     page.evaluate("() => { const t = document.getElementById('product-tabs'); if (t) t.scrollIntoView({ block: 'center' }); else window.scrollTo(0, 1600); }")
@@ -451,6 +545,29 @@ def run_interactions(browser):
         return { cls: b.className, display: s.display, vis: s.visibility, transform: s.transform.slice(0, 60), top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight, scrollY: Math.round(scrollY) };
     }""")
     page.screenshot(path=str(OUT / "ix-m-buybar.png"))
+
+    # gallery counter on a multi-image product
+    page.goto(BASE + "/shop/blue-heel-sandals/", wait_until="load", timeout=45000)
+    settle(page)
+    res["galleryCounter"] = page.evaluate("""async () => {
+        const c = document.querySelector('[data-ar-gallery-current]');
+        const t = document.querySelector('[data-ar-gallery-track]');
+        if (!c || !t) return null;
+        const before = c.textContent.trim();
+        t.scrollTo({ left: -t.clientWidth, behavior: 'auto' });
+        await new Promise(r => setTimeout(r, 450));
+        const dots = Array.from(document.querySelectorAll('[data-ar-dot]'));
+        return { before, after: c.textContent.trim(), activeDot: dots.findIndex(d => d.classList.contains('is-active')), slides: dots.length };
+    }""")
+
+    # mobile inputs stay at >=16px so iOS Safari never zooms on focus
+    page.goto(BASE + "/accounts/login/", wait_until="load", timeout=45000)
+    settle(page, 900)
+    res["mobileInputs"] = page.evaluate("""() => {
+        const els = Array.from(document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea')).filter(e => e.offsetWidth > 0);
+        const sizes = els.map(e => parseFloat(getComputedStyle(e).fontSize));
+        return { count: sizes.length, min: sizes.length ? Math.min(...sizes) : 0 };
+    }""")
     res["_mobileErrors"] = errs
     if errs:
         REPORT["errors"].extend([f"ix-mobile :: {e}" for e in errs])
@@ -473,6 +590,13 @@ def run_interactions(browser):
         return { runningCount: running.length, running: running.slice(0, 10), reveals: reveals.length, invisible, preloaderLeft: !!document.getElementById('ar-preloader'), overflow: de.scrollWidth - de.clientWidth };
     }""")
     page.screenshot(path=str(OUT / "reduced-home.png"))
+    res["reducedTheme"] = page.evaluate("""async () => {
+        const btn = document.querySelector('[data-ar-theme-toggle]');
+        if (!btn) return null;
+        btn.click();
+        await new Promise(r => setTimeout(r, 60));
+        return { cls: document.documentElement.classList.contains('ar-theme-vt'), theme: document.documentElement.getAttribute('data-theme') };
+    }""")
     res["_reducedErrors"] = errs
     if errs:
         REPORT["errors"].extend([f"ix-reduced :: {e}" for e in errs])

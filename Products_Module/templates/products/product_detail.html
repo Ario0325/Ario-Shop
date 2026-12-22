@@ -95,6 +95,9 @@
                         <i class="icon-search-plus" aria-hidden="true"></i>
                         بزرگ‌نمایی
                     </button>
+                    <span class="ar-gallery__counter" data-ar-gallery-counter role="status" aria-live="polite" aria-atomic="true">
+                        <span class="ar-sr-only">تصویر </span><b data-ar-gallery-current>۱</b><span aria-hidden="true"> / </span><span class="ar-sr-only"> از </span><span>{{ product_images|length|ar_digits }}</span>
+                    </span>
                     {% endif %}
                 </div>
 

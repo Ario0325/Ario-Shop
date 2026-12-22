@@ -1,16 +1,16 @@
 """
-سرویس‌های سبد خرید و کد تخفیف
+سرویس‌های دامنه سبد خرید: همگام‌سازی سبد، کد تخفیف، چرخه حیات سفارش و اعلان‌ها
 """
 import logging
-import threading
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 
-import requests
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
 
+from Core_Module.webhooks import post_webhook
 from .models import CartItem
 
 logger = logging.getLogger(__name__)
@@ -295,15 +295,213 @@ def build_cart_totals(cart_items, discount_code=None):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# چرخه حیات سفارش (ثبت، پرداخت، لغو) — منطق دامنه، مستقل از لایه نمایش
+# ─────────────────────────────────────────────────────────────────────────────
+
+CANCELLABLE_STATUSES = ('pending', 'paid', 'processing')
+# فقط این وضعیت‌ها موجودی انبار را رزرو کرده‌اند (کاهش موجودی هنگام پرداخت است)
+STOCK_RESERVED_STATUSES = ('paid', 'processing')
+
+
+class OrderError(Exception):
+    """خطای پایه دامنه سفارش"""
+
+
+class OrderNotFound(OrderError):
+    """سفارش برای این کاربر وجود ندارد."""
+
+
+class OrderNotPayable(OrderError):
+    def __init__(self, status):
+        self.status = status
+        super().__init__(f'order is not payable (status={status})')
+
+
+class OrderNotCancellable(OrderError):
+    def __init__(self, status):
+        self.status = status
+        super().__init__(f'order is not cancellable (status={status})')
+
+
+class InsufficientStockError(OrderError):
+    def __init__(self, product_name):
+        self.product_name = product_name
+        super().__init__(f'insufficient stock: {product_name}')
+
+
+class DiscountUnavailableError(OrderError):
+    """کد تخفیف در لحظه ثبت سفارش دیگر ظرفیت یا شرایط استفاده ندارد."""
+
+
+def place_order(*, user, items, totals, discount_code, address):
+    """ثبت اتمیک سفارش در وضعیت ``pending``.
+
+    * موجودی کالاها بررسی (و در PostgreSQL قفل) می‌شود؛ کاهش موجودی در زمان
+      پرداخت انجام می‌شود، بنابراین سفارش پرداخت‌نشده موجودی را قفل نمی‌کند.
+    * مصرف کد تخفیف (``used_count``) با قفل ردیف کد و در همان تراکنش افزایش
+      می‌یابد تا دو سفارش هم‌زمان نتوانند آخرین ظرفیت کد را مصرف کنند.
+    """
+    from django.db.models import F
+    from Products_Module.models import Product
+    from .models import DiscountCode, Order, OrderItem
+
+    with transaction.atomic():
+        if discount_code is not None:
+            locked_code = DiscountCode.objects.select_for_update().get(pk=discount_code.pk)
+            if not locked_code.has_usage_remaining() or not locked_code.user_can_use(user):
+                raise DiscountUnavailableError(locked_code.code)
+            DiscountCode.objects.filter(pk=locked_code.pk).update(used_count=F('used_count') + 1)
+
+        products = {
+            product.pk: product
+            for product in Product.objects.select_for_update()
+            .filter(pk__in=[item['product'].pk for item in items])
+            .order_by('pk')
+        }
+        for item in items:
+            product = products.get(item['product'].pk)
+            if (
+                product is None
+                or not product.is_active
+                or not product.is_available
+                or product.stock < item['quantity']
+            ):
+                raise InsufficientStockError(item['product'].name)
+
+        order = Order.objects.create(
+            user=user,
+            full_name=address['full_name'],
+            phone=address['phone'],
+            email=user.email or '',
+            address=address['address'],
+            postal_code=address.get('postal_code', ''),
+            city=address['city'],
+            subtotal=totals['subtotal'],
+            discount_code=discount_code,
+            discount_amount=totals['discount_amount'],
+            total=totals['total_payable'],
+            shipping_cost=totals['shipping_cost'],
+            tax=Decimal('0'),
+            status='pending',
+        )
+        OrderItem.objects.bulk_create([
+            OrderItem(
+                order=order,
+                product=item['product'],
+                product_name=item['product'].name,
+                quantity=item['quantity'],
+                price=item['price'],
+                total=item['total'],
+            )
+            for item in items
+        ])
+    return order
+
+
+def pay_order(order_id, user):
+    """پرداخت سفارش به‌صورت اتمیک و idempotent.
+
+    خروجی ``(order, changed)`` است؛ اگر سفارش قبلاً پرداخت شده باشد
+    ``changed=False`` خواهد بود و نه موجودی دوباره کم می‌شود و نه اعلان
+    تکراری ارسال می‌گردد. فقط سفارش ``pending`` قابل پرداخت است.
+    """
+    from Products_Module.models import Product
+    from .models import Order
+
+    with transaction.atomic():
+        try:
+            order = (
+                Order.objects.select_for_update()
+                .prefetch_related('items')
+                .get(pk=order_id, user=user)
+            )
+        except Order.DoesNotExist:
+            raise OrderNotFound(order_id)
+
+        if order.status == 'paid':
+            return order, False
+        if order.status != 'pending':
+            raise OrderNotPayable(order.status)
+
+        # قفل کالاها به ترتیب شناسه برای جلوگیری از deadlock بین دو پرداخت هم‌زمان
+        for item in sorted(order.items.all(), key=lambda row: row.product_id or 0):
+            product = (
+                Product.objects.select_for_update().filter(pk=item.product_id).first()
+                if item.product_id else None
+            )
+            if product is None:
+                raise InsufficientStockError(item.product_name)
+            if product.stock < item.quantity:
+                raise InsufficientStockError(product.name)
+            product.stock -= item.quantity
+            if product.stock <= 0:
+                product.is_available = False
+            product.save(update_fields=['stock', 'is_available'])
+
+        order.status = 'paid'
+        order.save(update_fields=['status', 'updated_at'])
+        # اعلان فقط پس از commit موفق تراکنش
+        transaction.on_commit(lambda: N8nOrderService.notify_order_async(order))
+    return order, True
+
+
+def cancel_order(order_id, user):
+    """لغو سفارش توسط کاربر.
+
+    موجودی انبار فقط زمانی برمی‌گردد که واقعاً در پرداخت کم شده باشد؛ لغو
+    سفارش ``pending`` (پرداخت‌نشده) موجودی را افزایش نمی‌دهد. سهم مصرف‌شده
+    کد تخفیف هم آزاد می‌شود.
+    """
+    from django.db.models import F
+    from Products_Module.models import Product
+    from .models import DiscountCode, Order
+
+    with transaction.atomic():
+        try:
+            order = Order.objects.select_for_update().get(pk=order_id, user=user)
+        except Order.DoesNotExist:
+            raise OrderNotFound(order_id)
+
+        if order.status not in CANCELLABLE_STATUSES:
+            raise OrderNotCancellable(order.status)
+
+        if order.status in STOCK_RESERVED_STATUSES:
+            for item in order.items.all():
+                if not item.product_id:
+                    continue
+                Product.objects.filter(pk=item.product_id).update(
+                    stock=F('stock') + item.quantity
+                )
+                Product.objects.filter(
+                    pk=item.product_id, stock__gt=0, is_available=False
+                ).update(is_available=True)
+
+        if order.discount_code_id:
+            DiscountCode.objects.filter(
+                pk=order.discount_code_id, used_count__gt=0
+            ).update(used_count=F('used_count') - 1)
+
+        order.status = 'cancelled'
+        order.save(update_fields=['status', 'updated_at'])
+    return order
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # سرویس ارسال ایمیل تأیید سفارش به n8n
 # ─────────────────────────────────────────────────────────────────────────────
 
 class N8nOrderService:
-    """سرویس ارسال رویداد تأیید سفارش به n8n برای ارسال ایمیل فاکتور"""
+    """سرویس ارسال رویداد تأیید سفارش به n8n برای ایمیل فاکتور و اعلان تلگرام"""
 
-    WEBHOOK_URL = settings.N8N_ORDER_WEBHOOK_URL
-    WEBHOOK_SECRET = settings.N8N_ORDER_WEBHOOK_SECRET
-    TIMEOUT_SECONDS = settings.N8N_TIMEOUT_SECONDS
+    @classmethod
+    def _config(cls):
+        """پیکربندی در زمان فراخوانی خوانده می‌شود (نه در زمان import)."""
+        return {
+            'order_url': getattr(settings, 'N8N_ORDER_WEBHOOK_URL', ''),
+            'telegram_url': getattr(settings, 'N8N_TELEGRAM_WEBHOOK_URL', ''),
+            'secret': getattr(settings, 'N8N_ORDER_WEBHOOK_SECRET', ''),
+            'sender': getattr(settings, 'N8N_SENDER_EMAIL', ''),
+        }
 
     @classmethod
     def _build_headers(cls):
@@ -311,35 +509,18 @@ class N8nOrderService:
 
     @classmethod
     def _send_to_n8n(cls, payload):
-        try:
-            response = requests.post(
-                cls.WEBHOOK_URL,
-                json=payload,
-                headers=cls._build_headers(),
-                timeout=cls.TIMEOUT_SECONDS,
-            )
-            response.raise_for_status()
+        config = cls._config()
+        sent = post_webhook(
+            config['order_url'],
+            payload,
+            secret=config['secret'],
+            label='n8n-order',
+        )
+        if sent:
             logger.info(
-                f"[n8n] ایمیل تأیید سفارش ارسال شد: order={payload.get('order_number')}"
+                '[n8n] ایمیل تأیید سفارش ارسال شد: order=%s', payload.get('order_number')
             )
-            return True
-        except requests.exceptions.ConnectionError:
-            logger.error(f"[n8n] اتصال به n8n برقرار نشد: {cls.WEBHOOK_URL}")
-            return False
-        except requests.exceptions.Timeout:
-            # n8n usually keeps running and delivers the e-mail even though our
-            # client stopped waiting, so this is a warning, not a failure.
-            logger.warning(
-                f"[n8n] timeout انتظار برای وبهوک سفارش (>{cls.TIMEOUT_SECONDS}s) — "
-                "n8n ممکن است در ادامه ایمیل را ارسال کند"
-            )
-            return False
-        except requests.exceptions.HTTPError as e:
-            logger.error(f"[n8n] خطای HTTP از n8n: {e.response.status_code}")
-            return False
-        except Exception as e:
-            logger.error(f"[n8n] خطای ناشناخته در ارسال وبهوک سفارش: {e}")
-            return False
+        return sent
 
     @classmethod
     def _customer_fields(cls, order):
@@ -367,8 +548,9 @@ class N8nOrderService:
     @classmethod
     def build_order_payload(cls, order):
         customer_name, customer_email = cls._customer_fields(order)
+        config = cls._config()
         return {
-            "secret_token": cls.WEBHOOK_SECRET,
+            "secret_token": config['secret'],
             "order_id": order.id,
             "order_number": order.order_number,
             "customer_name": customer_name or "مشتری",
@@ -380,14 +562,14 @@ class N8nOrderService:
             "created_at": order.created_at.isoformat(),
             "shipping_address": order.address,
             "items": cls._items_payload(order),
-            "sender_email": settings.N8N_SENDER_EMAIL,
+            "sender_email": config['sender'],
         }
 
     @classmethod
     def build_telegram_payload(cls, order):
         customer_name, customer_email = cls._customer_fields(order)
         return {
-            "secret_token": cls.WEBHOOK_SECRET,
+            "secret_token": cls._config()['secret'],
             "order_id": order.id,
             "order_number": order.order_number,
             "customer_name": customer_name or "—",
@@ -409,20 +591,18 @@ class N8nOrderService:
 
     @classmethod
     def _send_telegram(cls, payload):
-        telegram_url = settings.N8N_TELEGRAM_WEBHOOK_URL
-        try:
-            response = requests.post(
-                telegram_url,
-                json=payload,
-                headers=cls._build_headers(),
-                timeout=cls.TIMEOUT_SECONDS,
+        config = cls._config()
+        sent = post_webhook(
+            config['telegram_url'],
+            payload,
+            secret=config['secret'],
+            label='telegram',
+        )
+        if sent:
+            logger.info(
+                '[telegram] اعلان سفارش ارسال شد: order=%s', payload.get('order_number')
             )
-            response.raise_for_status()
-            logger.info(f"[telegram] اعلان سفارش ارسال شد: order={payload.get('order_number')}")
-            return True
-        except Exception as e:
-            logger.error(f"[telegram] خطا در ارسال اعلان سفارش: {e}")
-            return False
+        return sent
 
     @classmethod
     def send_telegram_notification(cls, order):
@@ -430,10 +610,12 @@ class N8nOrderService:
 
     @classmethod
     def notify_order_async(cls, order):
-        """وبهوک‌ها را بعد از پاسخ پرداخت و در ترد پس‌زمینه ارسال می‌کند.
+        """وبهوک‌ها را بعد از پاسخ پرداخت و در استخر ترد محدود ارسال می‌کند.
 
         Payloadها در همین ترد ساخته می‌شوند تا کوئری‌های دیتابیس داخل ترد
         پس‌زمینه اجرا نشوند؛ فقط فراخوانی‌های شبکه آنجا انجام می‌شوند.
+        به‌جای ساخت بی‌مهار ترد برای هر سفارش، از یک ThreadPoolExecutor با
+        سقف ثابت استفاده می‌شود تا زیر بار سنگین تعداد تردها کنترل‌شده بماند.
         """
         try:
             order_payload = cls.build_order_payload(order)
@@ -447,13 +629,11 @@ class N8nOrderService:
             cls._send_telegram(telegram_payload)
 
         try:
-            thread = threading.Thread(
-                target=deliver,
-                name=f"order-notify-{order.pk}",
-                daemon=True,
-            )
-            thread.start()
-            return thread
+            return _NOTIFY_EXECUTOR.submit(deliver)
         except Exception:
-            logger.exception("[n8n] اجرای ترد اعلان سفارش %s ناموفق بود", order.pk)
+            logger.exception("[n8n] اجرای اعلان سفارش %s ناموفق بود", order.pk)
             return None
+
+
+# استخر مشترک ارسال اعلان‌های پس از پرداخت (حداکثر ۴ ارسال هم‌زمان)
+_NOTIFY_EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix='order-notify')

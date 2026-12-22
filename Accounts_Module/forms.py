@@ -4,6 +4,7 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
 
 from .models import UserProfile
 
@@ -43,6 +44,7 @@ class RegisterForm(UserCreationForm):
 
     email = forms.EmailField(
         label='آدرس ایمیل',
+        max_length=150,
         widget=forms.EmailInput(attrs={
             'class': 'form-control',
             'id': 'register-email-2',
@@ -92,9 +94,17 @@ class RegisterForm(UserCreationForm):
         return user
 
     def clean_email(self):
-        email = self.cleaned_data.get('email')
-        if email and User.objects.filter(email=email).exists():
-            raise forms.ValidationError('این ایمیل قبلاً ثبت شده است.')
+        email = (self.cleaned_data.get('email') or '').strip().lower()
+        if email:
+            # حساب‌های تأییدنشده (ثبت‌نام نیمه‌کاره) مانع ثبت‌نام مجدد نمی‌شوند؛
+            # در ویو همان رکورد غیرفعال بازنویسی می‌شود.
+            taken = User.objects.filter(
+                email__iexact=email, is_active=True,
+            ).exists() or User.objects.filter(
+                username__iexact=email, is_active=True,
+            ).exists()
+            if taken:
+                raise forms.ValidationError('این ایمیل قبلاً ثبت شده است.')
         return email
 
 
@@ -179,6 +189,13 @@ class ResetPasswordWithCodeForm(forms.Form):
         if not code.isdigit():
             raise forms.ValidationError('کد تأیید باید فقط شامل اعداد باشد.')
         return code
+
+    def clean_new_password1(self):
+        password = self.cleaned_data.get('new_password1')
+        if password:
+            # همان سیاست رمز عبور ثبت‌نام روی بازیابی رمز هم اعمال شود.
+            validate_password(password)
+        return password
 
     def clean(self):
         cleaned_data = super().clean()

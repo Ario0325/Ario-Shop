@@ -519,15 +519,15 @@ ario-icons.css → ar-tokens.css → ar-core.css → ar-components.css → ar-pa
 ### 13.2 `static/assets/css/ar-motion.css`
 
 بخش‌های اصلی:
-1. **View Transitions**: `@view-transition { navigation: auto }`، نام مشترک `ar-product-hero` برای تصویر کارت ↔ گالری محصول، نام‌های پایدار هدر و ناوبری پایین.
-2. **ورود هیرو**: هماهنگ‌سازی CSS برای تصویر، پرده، فلگ، تیتر خطی (`.ar-line > span`) و حلقه‌های پنل؛ تا زمانی که `html.is-preloading` فعال است متوقف می‌ماند.
-3. **کورئوگرافی اسکرول**: `data-ar-reveal="head" | "product"` با استگر گروهی (`--ar-delay`).
-4. **هدر**: نشانگر مرکب منو (`.ar-nav-ink` با `--ink-x/--ink-w`)، استگر ستون‌های مگامنو، جابه‌جایی فنری آیکون تم.
-5. **دراورها/مودال/جستجو**: ورود با `--ease-drawer`، استگر آیتم‌ها با `--i`، استگر ردیف‌های سبد (`[data-ar-cart-drawer-list] > .ar-cartline`) با تاخیرهای `:nth-child` (بدون نیاز به JS، برای محتوای AJAX)، نوار خرید چسبان موبایل (`.ar-buybar`) با `translate3d`.
-6. **کارت محصول و سبد**: درخشش هاور، بالا آمدن کارت، `arAddedPop`، شبح پرواز به سبد (`.ar-fly`) و حلقه‌ی هدف (`.is-fly-target`).
-7. **صفحه محصول**: زوم گالری با `--zx/--zy`، استگر اطلاعات، `::details-content` برای آکاردئون‌ها.
+1. **View Transitions**: `@view-transition { navigation: auto }`، نام مشترک `ar-product-hero` برای تصویر کارت ↔ گالری محصول، نام‌های پایدار هدر و ناوبری پایین؛ و **چرخش تم با آشکارسازی دایره‌ای** (کلاس `html.ar-theme-vt` + `clip-path` روی `::view-transition-new(root)` که `ar.js` با WAAPI اجرا می‌کند).
+2. **ورود هیرو**: هماهنگ‌سازی CSS برای تصویر، پرده، فلگ، تیتر خطی (`.ar-line > span`) و حلقه‌های پنل؛ از اولین رنگ‌آمیزی اجرا می‌شود.
+3. **کورئوگرافی اسکرول**: `data-ar-reveal="head" | "product"` با استگر غیریکنواخت و کوتاه‌شونده (`--ar-delay-ms`؛ ۰، ۴۲، ۷۸، ۱۰۸، ۱۳۲، ۱۵۰ms) و **دریفت اسکرول‌محور تصاویر ادیتوریال** (`.ar-split__story img`, `.ar-cat__media img`) با `animation-timeline: view()` و ویژگی‌های `scale`/`translate` (ترکیب‌پذیر با زوم هاور، فقط در مرورگرهای پشتیبان و بدون reduced-motion).
+4. **هدر و ناوبری**: نشانگر مرکب منو (`.ar-nav-ink` با `--ink-x/--ink-w`)، استگر ستون‌های مگامنو، جابه‌جایی فنری آیکون تم؛ **قرص لغزان ناوبری پایین موبایل** (`.ar-bnav__ink` با `--bnav-x/--bnav-y`) که با آیتم فعال هم‌تراز می‌شود و هنگام باز بودن جستجو/سبد موقتاً به همان دکمه می‌رود.
+5. **دراورها/شیت‌ها/مودال/جستجو**: ورود با `--ease-drawer`، استگر آیتم‌ها با `--i`، استگر ردیف‌های سبد (`[data-ar-cart-drawer-list] > .ar-cartline`) با تاخیرهای `:nth-child`؛ در موبایل (`≤768px`) سبد خرید و فیلترها به **باتم‌شیت** با دستگیره، گوشه‌های گرد، فوتر چسبان و **بستن با کشیدن** تبدیل می‌شوند (`.ar-drawer.is-dragging`)؛ نوار خرید چسبان موبایل (`.ar-buybar`) با `translate3d`؛ توست‌ها هنگام باز بودن لایه در موبایل به لبه بالا منتقل می‌شوند (`html.ar-layer-open`) تا روی CTA شیت نیفتند.
+6. **کارت محصول و سبد**: درخشش هاور، بالا آمدن کارت، `arAddedPop`، شبح پرواز به سبد (`.ar-fly`) و حلقه‌ی هدف (`.is-fly-target`)؛ خنثی‌سازی هاورهای چسبنده روی `hover: none` (از جمله نمایش دکمه افزودن سریع روی تبلت‌های لمسی).
+7. **صفحه محصول**: زوم گالری با `--zx/--zy`، **شمارنده تصویر** (`.ar-gallery__counter` با `data-ar-gallery-current`)، ورود/خروج نرم دیالوگ زوم با `@starting-style`، استگر اطلاعات، `::details-content` برای آکاردئون‌ها.
 8. **توست/شمارنده/بازگشت به بالا**: توست‌ها با ترنزیشن (نه keyframe)، حلقه‌ی پیشرفت `conic-gradient` روی `#scroll-top`، نوار ارسال با `scaleX`.
-9. **دسترس‌پذیری**: حلقه‌ی فوکوس، اهداف ۴۴px در `pointer: coarse`، قرص لغزان تب‌ها (`.ar-tabs--ink::before` با `--ar-pill-x/y/w/h`)، و بلوک کامل `prefers-reduced-motion` (حذف حرکت، حفظ تغییر رنگ/شفافیت).
+9. **دسترس‌پذیری و موبایل**: حلقه‌ی فوکوس، اهداف ۴۴px در `pointer: coarse`، قرص لغزان تب‌ها (`.ar-tabs--ink::before` با `--ar-pill-x/y/w/h`)، پایه‌ی پلتفرم موبایل در `ar-core.css` (`touch-action: manipulation`، ورودی‌های ۱۶px روی `pointer: coarse` برای جلوگیری از زوم iOS، `user-select: none` روی کنترل‌ها)، و بلوک کامل `prefers-reduced-motion` (حذف حرکت، حفظ تغییر رنگ/شفافیت).
 
 ### 13.3 `static/assets/js/ar-motion.js` (`window.ArioMotion`)
 
@@ -537,6 +537,8 @@ ario-icons.css → ar-tokens.css → ar-core.css → ar-components.css → ar-pa
 - `initNavInk` — نشانگر شناور منو با اندازه‌گیری `offsetLeft/offsetWidth` (سازگار با RTL).
 - `initTabInk` — قرص لغزان تب‌ها؛ هندسه‌ی تب فعال را با `getBoundingClientRect` (سازگار با RTL و اسکرول افقی موبایل) در متغیرهای `--ar-pill-*` می‌نویسد و با `MutationObserver` روی `class/aria-selected` تغییر تب (کلیک یا کلید جهت‌دار) را دنبال می‌کند.
 - `initDrawerIndex` — ست‌کردن `--i` برای استگر آیتم‌های دراور.
+- `initBottomNav` — هندسه‌ی قرص لغزان ناوبری پایین موبایل (`--bnav-x/--bnav-y`)، هم‌گام با `ar:open`/`ar:close` لایه‌های جستجو و سبد.
+- `initSheetGestures` — کشیدن برای بستن: دراور ناوبری با کشش افقی (سازگار با RTL) و باتم‌شیت‌های سبد/فیلتر با کشش رو به پایین از دستگیره؛ دنبال‌کردن انگشت، مقاومت در جهت مخالف، بستن با آستانه‌ی فاصله/سرعت، جلوگیری از کلیک ناخواسته و بازگردانی نرم در صورت رهاکردن.
 - `initFlyToCart` — شنود `submit` فرم‌های `[data-ar-cart-add]` و رویداد `ar:cart:updated` برای انیمیشن پرواز تصویر به سبد (WAAPI).
 - `initGalleryZoom` — زوم گالری محصول با هاور (فقط اشاره‌گر دقیق).
 - `initScrollRing` — پیشرفت اسکرول روی دکمه‌ی بازگشت به بالا.
@@ -546,14 +548,17 @@ ario-icons.css → ar-tokens.css → ar-core.css → ar-components.css → ar-pa
 ### 13.4 نکات `ar.js`
 
 - پری‌لودر پس از `dismiss` رویداد `ar:preloaded` را روی `document` می‌فرستد و کلاس `is-preloaded` را به `<html>` اضافه می‌کند.
-- `initReveal` آیتم‌های داخل ریل‌های افقی (`[data-ar-shelf]`, `.ar-cats`) را با مشاهده‌ی خود ریل آزاد می‌کند تا کارت‌های خارج از دید افقی هرگز نامرئی نمانند.
+- `initReveal` آیتم‌های داخل ریل‌های افقی (`[data-ar-shelf]`, `.ar-cats`) را با مشاهده‌ی خود ریل آزاد می‌کند تا کارت‌های خارج از دید افقی هرگز نامرئی نمانند؛ تاخیر گروه‌ها را به‌صورت غیریکنواخت در `--ar-delay-ms` می‌نویسد.
+- `initTheme` جابه‌جایی تم را (در صورت پشتیبانی مرورگر و نبود reduced-motion) داخل `document.startViewTransition` انجام می‌دهد و کلاس `ar-theme-vt` را تا پایان ترنزیشن نگه می‌دارد؛ `paintTheme` متای `theme-color` را هم به‌روز می‌کند.
+- `openLayer`/`closeLayer` کلاس `ar-layer-open` را روی `<html>` نگه می‌دارند (جابه‌جایی توست‌ها در موبایل) و رویدادهای `ar:open`/`ar:close` را روی خود لایه می‌فرستند.
+- `initGalleries` شمارنده‌ی تصویر (`[data-ar-gallery-current]`) را هم‌زمان با نقطه‌ها/تامبنیل‌ها به‌روز می‌کند و `initReveal`/`initShelves` مثل قبل کار می‌کنند.
 - تب‌ها با کلیدهای جهت‌دار و آگاه از RTL کار می‌کنند؛ ورودی‌های واریانت در `product_detail.html` با `form="ar-product-form"` به فرم افزودن متصل شده‌اند.
 - پیشرفت اسکرول (`[data-ar-scroll-progress]`) مقدار `scrollHeight` را کش می‌کند و با `resize`/`ResizeObserver` به‌روز می‌کند.
 
 ### 13.5 نسخه‌گذاری استاتیک و Service Worker
 
-- پارامتر `?v=` در `style.html` و `script.html` (فعلاً `2026-12-21c`) و `CACHE_NAME` در `static/sw.js` (فعلاً `ario-shop-v14`) باید همراه هم به‌روز شوند؛ `ar-motion.css` و `ar-motion.js` در `STATIC_ASSETS` ثبت شده‌اند.
+- پارامتر `?v=` در `style.html` و `script.html` (فعلاً `2026-12-22a`) و `CACHE_NAME` در `static/sw.js` (فعلاً `ario-shop-v16`) باید همراه هم به‌روز شوند؛ `ar-motion.css` و `ar-motion.js` در `STATIC_ASSETS` ثبت شده‌اند.
 
 ### 13.6 ابزار QA موشن
 
-`tools/motion_qa.py` با Playwright (دسکتاپ ۱۴۴۰×۱۰۰۰، موبایل ۳۹۰×۸۴۴، تم تاریک، reduced-motion) اسکرین‌شات‌ها و گزارش `_shots/qa/report.json` را می‌سازد و این موارد را بررسی می‌کند: خطاهای کنسول، سرریز افقی، کامل‌شدن reveal، و تعامل‌ها (افزودن به سبد + پرواز، توست، دراور، مگامنو، زوم گالری، تب‌های RTL، نوار خرید موبایل).
+`tools/motion_qa.py` با Playwright (دسکتاپ ۱۴۴۰×۱۰۰۰، موبایل ۳۹۰×۸۴۴، تم تاریک، reduced-motion) اسکرین‌شات‌ها و گزارش `_shots/qa/report.json` را می‌سازد و این موارد را بررسی می‌کند: خطاهای کنسول، سرریز افقی، کامل‌شدن reveal، و تعامل‌ها (افزودن به سبد + پرواز، توست، دراور، مگامنو، زوم گالری، تب‌های RTL، نوار خرید موبایل، قرص ناوبری پایین، باتم‌شیت سبد/فیلتر و کشیدن برای بستن، شمارنده‌ی گالری، چرخش تم با View Transition، حداقل ۱۶px ورودی‌های موبایل).

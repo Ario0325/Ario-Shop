@@ -69,6 +69,12 @@ SITE_BASE_URL = os.environ.get(
     'SITE_BASE_URL', 'https://n8ncloudflare0325.pythonanywhere.com'
 ).rstrip('/')
 
+# 301 any other hostname (e.g. the extra PythonAnywhere domains) to
+# SITE_BASE_URL's origin. Enabled in production, off for local dev/tests.
+CANONICAL_HOST_REDIRECT = os.environ.get(
+    'CANONICAL_HOST_REDIRECT', 'False' if DEBUG else 'True'
+).lower() in ('true', '1', 'yes')
+
 # Application definition
 
 INSTALLED_APPS = [
@@ -95,6 +101,7 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.middleware.gzip.GZipMiddleware',
     'Core_Module.middleware.SecurityHeadersMiddleware',
+    'Core_Module.middleware.CanonicalHostMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -170,31 +177,32 @@ else:
         }
     }
 
-# Cache configuration - use Redis in production, LocMem for development
-CACHES = {
-    'default': {
-        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-        'LOCATION': 'unique-snowflake',
-        'KEY_PREFIX': 'ario',
-        'OPTIONS': {
-            # ~100 KB per cached HTML page; keep worst-case memory bounded.
-            'MAX_ENTRIES': 300,
+# Cache configuration - use Redis in production, LocMem for development.
+# LocMem is per-process: when several workers/instances serve the site, set
+# REDIS_URL (requires the `redis` package) so page-cache invalidation and
+# rate-limit counters are shared instead of drifting per process.
+REDIS_URL = os.environ.get('REDIS_URL', '').strip()
+if REDIS_URL:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'LOCATION': REDIS_URL,
+            'KEY_PREFIX': 'ario',
+            'TIMEOUT': 300,
         }
     }
-}
-
-# For production, use Redis cache:
-# CACHES = {
-#     'default': {
-#         'BACKEND': 'django.core.cache.backends.redis.RedisCache',
-#         'LOCATION': os.environ.get('REDIS_URL', 'redis://127.0.0.1:6379/1'),
-#         'OPTIONS': {
-#             'CLIENT_CLASS': 'django.core.cache.backends.redis.RedisCacheClient',
-#         },
-#         'KEY_PREFIX': 'ario_shop',
-#         'TIMEOUT': 300,  # 5 minutes default
-#     }
-# }
+else:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+            'LOCATION': 'unique-snowflake',
+            'KEY_PREFIX': 'ario',
+            'OPTIONS': {
+                # ~100 KB per cached HTML page; keep worst-case memory bounded.
+                'MAX_ENTRIES': 300,
+            }
+        }
+    }
 
 
 # Password validation
@@ -289,6 +297,8 @@ DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'آریو شاپ <nore
 N8N_WEBHOOK_URL = os.environ.get('N8N_WEBHOOK_URL', '')
 N8N_WEBHOOK_SECRET = os.environ.get('N8N_WEBHOOK_SECRET', '')
 OTP_EXPIRY_MINUTES = int(os.environ.get('OTP_EXPIRY_MINUTES', '15'))
+# حداکثر تلاش ناموفق برای هر کد یک‌بارمصرف؛ پس از آن کد باطل می‌شود.
+OTP_MAX_ATTEMPTS = int(os.environ.get('OTP_MAX_ATTEMPTS', '5'))
 
 N8N_ORDER_WEBHOOK_URL = os.environ.get('N8N_ORDER_WEBHOOK_URL', '')
 N8N_ORDER_WEBHOOK_SECRET = os.environ.get('N8N_ORDER_WEBHOOK_SECRET', N8N_WEBHOOK_SECRET)
@@ -374,6 +384,10 @@ else:
 # Rate limiting configuration using django-ratelimit
 RATELIMIT_USE_CACHE = 'default'
 RATELIMIT_CACHE_PREFIX = 'rl'
+# Behind a reverse proxy / Cloudflare every request arrives from the proxy IP,
+# which would put all visitors in one bucket. Set RATELIMIT_IP_META_KEY to the
+# header your proxy sets (e.g. HTTP_CF_CONNECTING_IP) to key on the real client.
+RATELIMIT_IP_META_KEY = os.environ.get('RATELIMIT_IP_META_KEY') or None
 
 # Full-page cache for anonymous visitors (Core_Module.page_cache)
 PAGE_CACHE_TTL = int(os.environ.get('PAGE_CACHE_TTL', '120'))

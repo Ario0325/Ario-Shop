@@ -10,7 +10,6 @@ from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
-from django.db import transaction
 from django.db.models import Prefetch
 from django.http import JsonResponse, Http404
 from django.shortcuts import render, redirect, get_object_or_404
@@ -22,7 +21,7 @@ from django.views.decorators.http import require_POST, require_http_methods
 from django_ratelimit.decorators import ratelimit
 
 from Products_Module.models import Product, ProductImage
-from .models import Order, OrderItem, CartItem
+from .models import Order, CartItem
 from .services import (
     sync_cart_to_db,
     load_cart_from_db,
@@ -34,7 +33,12 @@ from .services import (
     apply_discount_to_session,
     remove_discount_from_session,
     build_cart_totals,
-    N8nOrderService,
+    DiscountUnavailableError,
+    InsufficientStockError,
+    OrderNotFound,
+    OrderNotPayable,
+    pay_order,
+    place_order,
 )
 from .forms import CheckoutAddressForm
 from Core_Module.templatetags.number_tags import toman as format_toman
@@ -490,15 +494,6 @@ def checkout_view(request):
         messages.error(request, 'لطفاً اطلاعات ارسال را کامل و صحیح وارد کنید.')
         return render(request, 'cart/cart.html', context)
 
-    for item in items:
-        if item['product'].stock < item['quantity']:
-            messages.error(
-                request,
-                f'موجودی «{item["product"].name}» به {item["product"].stock} عدد کاهش یافته است. '
-                'لطفاً تعداد را به‌روزرسانی کنید.',
-            )
-            return redirect('cart:detail')
-
     data = form.cleaned_data
     from Accounts_Module.models import UserProfile
     UserProfile.objects.update_or_create(
@@ -525,40 +520,25 @@ def checkout_view(request):
 
     totals = build_cart_totals(items, discount_code_obj)
 
-    with transaction.atomic():
-        order = Order(
+    try:
+        order = place_order(
             user=request.user,
-            full_name=data['full_name'],
-            phone=data['phone'],
-            email=request.user.email or '',
-            address=data['address'],
-            postal_code=data.get('postal_code', ''),
-            city=data['city'],
-            subtotal=totals['subtotal'],
+            items=items,
+            totals=totals,
             discount_code=discount_code_obj,
-            discount_amount=totals['discount_amount'],
-            total=totals['total_payable'],
-            shipping_cost=totals['shipping_cost'],
-            tax=Decimal('0'),
-            status='pending',
+            address=data,
         )
-        order.save()
-
-        for item in items:
-            OrderItem.objects.create(
-                order=order,
-                product=item['product'],
-                product_name=item['product'].name,
-                quantity=item['quantity'],
-                price=item['price'],
-                total=item['total'],
-            )
-
-        # افزایش شمارنده استفاده از کد تخفیف
-        if discount_code_obj:
-            from django.db.models import F
-            from .models import DiscountCode
-            DiscountCode.objects.filter(pk=discount_code_obj.pk).update(used_count=F('used_count') + 1)
+    except InsufficientStockError as exc:
+        messages.error(
+            request,
+            f'موجودی «{exc.product_name}» کافی نیست. لطفاً تعداد را به‌روزرسانی کنید.',
+        )
+        return redirect('cart:detail')
+    except DiscountUnavailableError as exc:
+        remove_discount_from_session(request)
+        _clear_cart_cache(request)
+        messages.warning(request, f'کد تخفیف «{exc}» دیگر قابل استفاده نیست و از سبد حذف شد.')
+        return redirect('cart:detail')
 
     # خالی کردن سبد و کد تخفیف
     request.session[CART_SESSION_KEY] = {}
@@ -571,10 +551,6 @@ def checkout_view(request):
     return redirect('cart:payment', order_id=order.id)
 
 
-class _InsufficientStockError(Exception):
-    """موجودی یکی از اقلام سفارش کافی نیست - کل تراکنش باید برگردد."""
-
-
 @never_cache
 @ratelimit(key='user', rate='10/m', block=True)
 def payment_view(request, order_id):
@@ -583,7 +559,7 @@ def payment_view(request, order_id):
     if not request.user.is_authenticated:
         from django.urls import reverse
         return redirect(reverse('accounts:login_register') + '?next=' + reverse('cart:payment', args=[order_id]))
-    
+
     order = get_object_or_404(
         Order.objects.prefetch_related('items__product'),
         pk=order_id
@@ -594,33 +570,28 @@ def payment_view(request, order_id):
         return HttpResponseForbidden('دسترسی مجاز نیست.')
 
     if request.method == 'POST':
-        # Reduce product stock
         try:
-            with transaction.atomic():
-                for item in order.items.all():
-                    product = Product.objects.select_for_update().get(pk=item.product_id)
-                    if product.stock < item.quantity:
-                        raise _InsufficientStockError(product.name)
-                    product.stock -= item.quantity
-                    if product.stock <= 0:
-                        product.is_available = False
-                    product.save(update_fields=['stock', 'is_available'])
-
-                order.status = 'paid'
-                order.save(update_fields=['status', 'updated_at'])
-        except _InsufficientStockError as exc:
-            messages.error(request, f'موجودی کافی از «{exc}» وجود ندارد.')
+            # کاهش موجودی، تغییر وضعیت و زمان‌بندی اعلان‌ها همه در سرویس دامنه
+            # و به‌صورت اتمیک/idempotent انجام می‌شود.
+            order, changed = pay_order(order_id=order.id, user=request.user)
+        except InsufficientStockError as exc:
+            messages.error(request, f'موجودی کافی از «{exc.product_name}» وجود ندارد.')
             return redirect('cart:payment', order_id=order.id)
-        except Exception:
-            logger.exception('payment processing failed for order %s', order.pk)
-            messages.error(request, 'خطا در پردازش سفارش. لطفاً دوباره تلاش کنید.')
-            return redirect('cart:payment', order_id=order.id)
+        except OrderNotPayable:
+            messages.error(request, 'این سفارش در وضعیت فعلی قابل پرداخت نیست.')
+            return redirect('accounts:order_detail', order_id=order.id)
+        except OrderNotFound:
+            raise Http404('سفارش یافت نشد.')
 
-        # وبهوک‌ها بعد از commit و خارج از مسیر پاسخ (ترد پس‌زمینه)
-        transaction.on_commit(lambda: N8nOrderService.notify_order_async(order))
-
-        messages.success(request, 'پرداخت با موفقیت انجام شد. فاکتور شما آماده است.')
+        if changed:
+            messages.success(request, 'پرداخت با موفقیت انجام شد. فاکتور شما آماده است.')
+        else:
+            messages.info(request, 'این سفارش قبلاً پرداخت شده است.')
         return redirect('cart:invoice', order_id=order.id)
+
+    if order.status not in ('pending', 'paid'):
+        messages.info(request, 'این سفارش در وضعیت فعلی قابل پرداخت نیست.')
+        return redirect('accounts:order_detail', order_id=order.id)
 
     return render(request, 'cart/payment.html', {'order': order})
 
@@ -691,10 +662,13 @@ def api_new_orders(request):
     try:
         # دریافت پارامترها
         since_timestamp = request.GET.get('since')
-        limit = int(request.GET.get('limit', 10))
-        
-        # محدود کردن تعداد
-        limit = min(limit, 50)
+        try:
+            limit = int(request.GET.get('limit', 10))
+        except (TypeError, ValueError):
+            limit = 10
+
+        # محدود کردن تعداد (حداقل ۱ و حداکثر ۵۰)
+        limit = max(1, min(limit, 50))
         
         # فیلتر سفارش‌های پرداخت شده - فقط سفارش‌های جدیدتر از since
         orders_query = Order.objects.filter(

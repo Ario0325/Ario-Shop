@@ -101,7 +101,8 @@ python manage.py runserver
 | `DEBUG` | `False` | حالت توسعه؛ در production باید `False` باشد |
 | `DJANGO_SECRET_KEY` | — | در `DEBUG=False` الزامی است (در غیر این صورت خطا می‌دهد) |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1,::1` | فهرست میزبان‌های مجاز با کاما؛ دامنه‌های PythonAnywhere همیشه اضافه می‌شوند |
-| `SITE_BASE_URL` | `https://n8ncloudflare0325.pythonanywhere.com` | آدرس عمومی سایت برای Canonical، Open Graph و JSON-LD |
+| `SITE_BASE_URL` | `https://n8ncloudflare0325.pythonanywhere.com` | آدرس عمومی سایت برای Canonical، Open Graph، JSON-LD، sitemap و robots |
+| `CANONICAL_HOST_REDIRECT` | `True` در production | هدایت ۳۰۱ سایر هاست‌ها (دامنه‌های اضافه PythonAnywhere) به میزبان `SITE_BASE_URL` |
 | `SECURE_SSL_REDIRECT` | `True` در production | هدایت HTTP به HTTPS؛ اگر هاست `X-Forwarded-Proto` را درست نفرستد `False` بگذارید |
 | `DB_ENGINE` | `sqlite3` | `sqlite3` یا `postgresql` |
 | `DB_PATH` | `BASE_DIR/db.sqlite3` | مسیر دلخواه فایل SQLite |
@@ -118,6 +119,7 @@ python manage.py runserver
 | `N8N_SENDER_EMAIL` | — | ایمیل فرستنده که به n8n ارسال می‌شود |
 | `N8N_TIMEOUT_SECONDS` | `20` | مهلت درخواست‌های وبهوک (ارسال ایمیل فاکتور در n8n حدود ۴ تا ۵ ثانیه طول می‌کشد) |
 | `OTP_EXPIRY_MINUTES` | `15` | مدت اعتبار کد تأیید و بازیابی رمز |
+| `OTP_MAX_ATTEMPTS` | `5` | حداکثر تلاش ناموفق برای هر کد یک‌بارمصرف؛ پس از آن کد باطل می‌شود |
 | `PAGE_CACHE_TTL` | `120` | مدت کش تمام‌صفحه‌ای بازدیدکنندگان ناشناس (ثانیه) |
 | `FREE_SHIPPING_THRESHOLD` | `500000` | سقف ارسال رایگان (تومان) |
 | `FLAT_SHIPPING_FEE` | `49000` | هزینه ارسال ثابت (تومان) |
@@ -129,7 +131,7 @@ python manage.py runserver
 python manage.py test --parallel=1
 ```
 
-۵۱ تست در `Cart_Module/tests/` (جریان سبد، AJAX صفحه سبد، کد تخفیف، پرداخت async)، `Core_Module/tests/` (GZip، بندانگشتی‌ها) و `Products_Module/tests/` (فیلترها) قرار دارد. تست‌ها روی SQLite و PostgreSQL هر دو پاس می‌شوند.
+۱۰۴ تست در `Cart_Module/tests/` (جریان سبد، AJAX صفحه سبد، کد تخفیف، پرداخت async و چرخه حیات سفارش: idempotency پرداخت، لغو و برگشت موجودی/تخفیف)، `Accounts_Module/tests/` (امنیت OTP، محدودیت تلاش، محدودیت نرخ تأیید کد، بازیابی رمز و ثبت‌نام)، `Contact_Module/tests/` (محدودیت نرخ فرم تماس)، `Core_Module/tests/` (GZip، بندانگشتی‌ها، سئو: متا، JSON-LD، sitemap، robots و هاست کانونیکال، و تست‌های نگهبان دیزاین سیستم: هم‌ترازی توکن‌های تم تاریک، کف اندازه فونت، عدم پنهان‌سازی محتوای LCP با پیش‌بارگذار و احترام به کاهش حرکت) و `Products_Module/tests/` (فیلترها) قرار دارد. تست‌ها روی SQLite و PostgreSQL هر دو پاس می‌شوند.
 
 ## استقرار روی PythonAnywhere
 
@@ -191,5 +193,8 @@ python manage.py test --parallel=1
 ## گزارش‌ها
 
 - [`docs/reports/BENCHMARK_REPORT.md`](docs/reports/BENCHMARK_REPORT.md) — گزارش بنچمارک، تست و بهینه‌سازی (عملکرد، امنیت، دسترسی‌پذیری، سئو، انتقال به PostgreSQL)
+- [`docs/reports/ARCHITECTURE_REVIEW_2026-12.md`](docs/reports/ARCHITECTURE_REVIEW_2026-12.md) — بازبینی معماری و طراحی سیستم (یافته‌ها، اصلاحات و پیشنهادهای فاز بعد)
+- [`docs/reports/SEO_AUDIT_2026-12.md`](docs/reports/SEO_AUDIT_2026-12.md) — بازبینی سئو (متابرها، ساختار داده، sitemap/robots، هاست کانونیکال و اصلاحات)
+- [`docs/reports/FULL_REVIEW_BENCHMARK_2026-12.md`](docs/reports/FULL_REVIEW_BENCHMARK_2026-12.md) — بازبینی جامع و بنچمارک (معماری، دیزاین سیستم، سئو، امنیت، سرعت، UX/UI): نتایج Lighthouse، مرورگر واقعی، تست بار و پروفایل کوئری + اصلاحات اعمال‌شده
 - [`docs/reports/security_audit_report.md`](docs/reports/security_audit_report.md) — گزارش آدیت امنیتی (تاریخی، ژوئن ۲۰۲۶)
 - [`docs/archive/`](docs/archive/) — مستندات و گزارش‌های تاریخی (آدیت قدیمی، پلن تقویم شمسی، ورک‌فلوی قدیمی n8n)

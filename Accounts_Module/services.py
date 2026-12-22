@@ -1,73 +1,188 @@
+"""سرویس‌های ماژول کاربران: ارسال ایمیل OTP از طریق n8n و تأیید امن کدها."""
+import hmac
 import logging
-import requests
+
 from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+
+from Core_Module.webhooks import post_webhook
 
 logger = logging.getLogger(__name__)
+
+# کدهای خطای برگشتی سرویس‌های OTP (پیام فارسی در لایه نمایش ساخته می‌شود)
+ERR_NOT_FOUND = 'not_found'
+ERR_ALREADY_VERIFIED = 'already_verified'
+ERR_EXPIRED = 'expired'
+ERR_INVALID = 'invalid'
+ERR_TOO_MANY = 'too_many_attempts'
+
+
+def _max_otp_attempts():
+    return max(1, int(getattr(settings, 'OTP_MAX_ATTEMPTS', 5)))
 
 
 class N8nAuthService:
     """سرویس ارسال رویدادهای احراز هویت به n8n"""
 
-    WEBHOOK_URL = settings.N8N_WEBHOOK_URL
-    WEBHOOK_SECRET = settings.N8N_WEBHOOK_SECRET
-    TIMEOUT_SECONDS = settings.N8N_TIMEOUT_SECONDS
+    @classmethod
+    def _config(cls):
+        """پیکربندی در زمان فراخوانی خوانده می‌شود تا تغییر تنظیمات/تست اثر کند."""
+        return {
+            'url': getattr(settings, 'N8N_WEBHOOK_URL', ''),
+            'secret': getattr(settings, 'N8N_WEBHOOK_SECRET', ''),
+            'sender': getattr(settings, 'N8N_SENDER_EMAIL', ''),
+        }
 
     @classmethod
     def _build_headers(cls):
         headers = {'Content-Type': 'application/json'}
-        if cls.WEBHOOK_SECRET:
-            headers['X-Webhook-Secret'] = cls.WEBHOOK_SECRET
+        secret = cls._config()['secret']
+        if secret:
+            headers['X-Webhook-Secret'] = secret
         return headers
 
     @classmethod
     def _send_to_n8n(cls, payload):
-        try:
-            response = requests.post(
-                cls.WEBHOOK_URL,
-                json=payload,
-                headers=cls._build_headers(),
-                timeout=cls.TIMEOUT_SECONDS,
-            )
-            response.raise_for_status()
+        config = cls._config()
+        sent = post_webhook(
+            config['url'],
+            payload,
+            secret=config['secret'],
+            label='n8n-auth',
+        )
+        if sent:
             logger.info(
-                f"n8n webhook موفق: event={payload.get('event')}, email={payload.get('email')}"
+                'n8n webhook موفق: event=%s, email=%s',
+                payload.get('event'), payload.get('email'),
             )
-            return True
-        except requests.exceptions.ConnectionError:
-            logger.error(f"اتصال به n8n برقرار نشد: {cls.WEBHOOK_URL}")
-            return False
-        except requests.exceptions.Timeout:
-            logger.error(f"timeout ارسال به n8n (>{cls.TIMEOUT_SECONDS}s)")
-            return False
-        except requests.exceptions.HTTPError as e:
-            logger.error(f"خطای HTTP از n8n: {e.response.status_code}")
-            return False
-        except Exception as e:
-            logger.error(f"خطای ناشناخته در ارسال به n8n: {e}")
-            return False
+        return sent
 
     @classmethod
     def send_verification_email(cls, email, username, code):
+        config = cls._config()
         payload = {
             "event": "register",
             "email": email,
             "username": username or "کاربر",
             "code": code,
             "reset_link": "",
-            "sender_email": settings.N8N_SENDER_EMAIL,
-            "secret_token": cls.WEBHOOK_SECRET,
+            "sender_email": config['sender'],
+            "secret_token": config['secret'],
         }
         return cls._send_to_n8n(payload)
 
     @classmethod
     def send_password_reset_email(cls, email, username, code):
+        config = cls._config()
         payload = {
             "event": "password_reset",
             "email": email,
             "username": username or "کاربر",
             "code": code,
             "reset_link": "",
-            "sender_email": settings.N8N_SENDER_EMAIL,
-            "secret_token": cls.WEBHOOK_SECRET,
+            "sender_email": config['sender'],
+            "secret_token": config['secret'],
         }
         return cls._send_to_n8n(payload)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# تأیید امن کدهای یک‌بارمصرف (محدودیت تلاش + مصرف اتمیک)
+# ─────────────────────────────────────────────────────────────────────────────
+
+def verify_email_code(email, code):
+    """کد تأیید ثبت‌نام را بررسی و در صورت درستی حساب را فعال می‌کند.
+
+    خروجی: (user_or_None, error_code_or_None)
+    """
+    from .models import UserVerification
+
+    max_attempts = _max_otp_attempts()
+    with transaction.atomic():
+        verification = (
+            UserVerification.objects.select_for_update()
+            .select_related('user')
+            .filter(user__email__iexact=email)
+            .first()
+        )
+        if verification is None:
+            return None, ERR_NOT_FOUND
+
+        if verification.is_verified:
+            return verification.user, ERR_ALREADY_VERIFIED
+
+        if verification.attempts >= max_attempts:
+            return None, ERR_TOO_MANY
+
+        if verification.is_expired():
+            return None, ERR_EXPIRED
+
+        if not hmac.compare_digest(verification.code, code):
+            verification.attempts += 1
+            update_fields = ['attempts']
+            if verification.attempts >= max_attempts:
+                # کد را باطل کن؛ کاربر باید کد جدید درخواست کند.
+                verification.expires_at = timezone.now()
+                update_fields.append('expires_at')
+            verification.save(update_fields=update_fields)
+            if verification.attempts >= max_attempts:
+                return None, ERR_TOO_MANY
+            return None, ERR_INVALID
+
+        verification.is_verified = True
+        verification.attempts = 0
+        verification.save(update_fields=['is_verified', 'attempts'])
+
+        user = verification.user
+        if not user.is_active:
+            user.is_active = True
+            user.save(update_fields=['is_active'])
+        return user, None
+
+
+def reset_password_with_code(email, code, new_password):
+    """کد بازیابی را بررسی و در صورت درستی رمز عبور را تغییر می‌دهد.
+
+    خروجی: (user_or_None, error_code_or_None)
+    """
+    from .models import PasswordResetToken
+
+    max_attempts = _max_otp_attempts()
+    with transaction.atomic():
+        reset_token = (
+            PasswordResetToken.objects.select_for_update()
+            .select_related('user')
+            .filter(user__email__iexact=email, user__is_active=True, is_used=False)
+            .order_by('-created_at')
+            .first()
+        )
+        if reset_token is None:
+            return None, ERR_NOT_FOUND
+
+        if reset_token.attempts >= max_attempts:
+            return None, ERR_TOO_MANY
+
+        if reset_token.is_expired():
+            return None, ERR_EXPIRED
+
+        if not hmac.compare_digest(reset_token.code, code):
+            reset_token.attempts += 1
+            update_fields = ['attempts']
+            if reset_token.attempts >= max_attempts:
+                # توکن را باطل کن تا کد لو رفته/حدس‌زده‌شده دیگر قابل استفاده نباشد.
+                reset_token.is_used = True
+                update_fields.append('is_used')
+            reset_token.save(update_fields=update_fields)
+            if reset_token.attempts >= max_attempts:
+                return None, ERR_TOO_MANY
+            return None, ERR_INVALID
+
+        user = reset_token.user
+        user.set_password(new_password)
+        user.save(update_fields=['password'])
+
+        reset_token.is_used = True
+        reset_token.attempts = 0
+        reset_token.save(update_fields=['is_used', 'attempts'])
+        return user, None

@@ -160,6 +160,7 @@
 <p class="ar-sr-only" data-ar-cart-live aria-live="polite" aria-atomic="true"></p>
 <nav class="ar-bottomnav" aria-label="ناوبری سریع">
     <div class="ar-bottomnav__inner">
+        <span class="ar-bnav__ink" aria-hidden="true"></span>
         <a href="{% url 'index' %}" class="{% if request.path == '/' %}is-active{% endif %}"{% if request.path == '/' %} aria-current="page"{% endif %}>
             <i class="icon-home" aria-hidden="true"></i>
             <span>خانه</span>

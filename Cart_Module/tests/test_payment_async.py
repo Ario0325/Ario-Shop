@@ -85,13 +85,13 @@ class PaymentWebhookTests(TestCase):
         with patch.object(N8nOrderService, '_send_to_n8n', side_effect=slow_send), \
                 patch.object(N8nOrderService, '_send_telegram', side_effect=telegram_send):
             started = time.monotonic()
-            thread = N8nOrderService.notify_order_async(self.order)
+            future = N8nOrderService.notify_order_async(self.order)
             elapsed = time.monotonic() - started
 
             self.assertLess(elapsed, 1.0)
             self.assertTrue(delivered.wait(3))
-            thread.join(2)
-            self.assertFalse(thread.is_alive())
+            future.result(timeout=3)
+            self.assertTrue(future.done())
 
         self.assertEqual(seen['n8n']['order_number'], self.order.order_number)
         self.assertEqual(seen['telegram']['status'], 'paid')

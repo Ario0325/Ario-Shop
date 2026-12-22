@@ -8,6 +8,8 @@
 {% block og_url %}{{ seo_canonical }}{% endblock %}
 {% block og_title %}{% if query %}نتایج جستجو برای «{{ query }}»{% elif selected_category %}{{ selected_category.name }}{% else %}فروشگاه{% endif %} | آریو شاپ{% endblock %}
 {% block og_description %}{% if query %}نتایج جستجو در آریو شاپ برای «{{ query }}».{% elif selected_category %}خرید {{ selected_category.name }} از آریو شاپ با ارسال سریع و ضمانت اصالت کالا.{% else %}لیست کامل محصولات آریو شاپ؛ فیلتر بر اساس دسته‌بندی، برند، سایز و قیمت.{% endif %}{% endblock %}
+{% block og_image %}{% if selected_category.image %}{{ seo_base_url }}{{ selected_category.image.url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block og_image_alt %}{% if selected_category %}{{ selected_category.name }}{% else %}{{ block.super }}{% endif %}{% endblock %}
 
 {% block content %}
 {% url 'products:list' as shop_url %}
@@ -116,7 +118,11 @@
             {% if products %}
             <div class="ar-prodgrid">
                 {% for product in products %}
+                {% if forloop.counter <= 4 %}
+                {% include 'shared/product_card.html' with product=product eager=True %}
+                {% else %}
                 {% include 'shared/product_card.html' with product=product %}
+                {% endif %}
                 {% endfor %}
             </div>
 

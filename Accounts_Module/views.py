@@ -4,6 +4,7 @@
 import logging
 
 from django.core.paginator import Paginator
+from django.http import Http404
 from django.shortcuts import render, redirect
 from django.contrib.auth import login, logout, get_user_model
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -16,14 +17,22 @@ from django.urls import reverse_lazy
 from django.views.generic import View
 from django.utils.translation import gettext_lazy as _
 from django.utils.decorators import method_decorator
-import hmac
 
 from .forms import (
     LoginForm, RegisterForm, ProfileForm,
     VerifyCodeForm, ResetPasswordWithCodeForm, ForgetPasswordEmailForm,
 )
 from .models import UserProfile, UserVerification, PasswordResetToken
-from .services import N8nAuthService
+from .services import (
+    N8nAuthService,
+    ERR_ALREADY_VERIFIED,
+    ERR_EXPIRED,
+    ERR_INVALID,
+    ERR_NOT_FOUND,
+    ERR_TOO_MANY,
+    reset_password_with_code,
+    verify_email_code,
+)
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
@@ -69,7 +78,13 @@ class LoginRegisterView(View):
         if 'register' in request.POST:
             form = RegisterForm(request.POST)
             if form.is_valid():
+                email = form.cleaned_data['email'].strip().lower()
+                # اگر ثبت‌نام قبلی نیمه‌کاره مانده باشد (حساب تأییدنشده با همین ایمیل)،
+                # همان رکورد پاک و از نو ساخته می‌شود تا کاربر در بن‌بست «قبلاً ثبت شده» نماند.
+                User.objects.filter(email__iexact=email, is_active=False).delete()
                 user = form.save(commit=False)
+                user.email = email
+                user.username = email
                 user.is_active = False
                 user.save()
 
@@ -127,6 +142,7 @@ class VerifyEmailView(View):
             'email': email,
         })
 
+    @method_decorator(ratelimit(key='ip', rate='15/m', block=True))
     def post(self, request):
         email = request.session.get('verify_email')
         if not email:
@@ -138,32 +154,34 @@ class VerifyEmailView(View):
         form = VerifyCodeForm(request.POST)
         if form.is_valid():
             code = form.cleaned_data['code']
-            try:
-                user = User.objects.get(email=email)
-                verification = user.verification
-            except (User.DoesNotExist, UserVerification.DoesNotExist):
+            user, error = verify_email_code(email, code)
+
+            if error == ERR_ALREADY_VERIFIED:
+                request.session.pop('verify_email', None)
+                messages.info(request, _('ایمیل شما قبلاً تأیید شده است. لطفاً وارد شوید.'))
+                return redirect('accounts:login_register')
+
+            if error == ERR_NOT_FOUND:
                 messages.error(request, _('کاربری با این ایمیل یافت نشد.'))
                 return redirect('accounts:login_register')
 
-            if verification.is_expired():
-                messages.error(request, _('کد تأیید منقضی شده است. لطفاً کد جدید دریافت کنید.'))
+            if error in (ERR_EXPIRED, ERR_TOO_MANY):
+                if error == ERR_TOO_MANY:
+                    messages.error(request, _('تعداد تلاش‌های ناموفق بیش از حد مجاز بود. لطفاً کد جدید دریافت کنید.'))
+                else:
+                    messages.error(request, _('کد تأیید منقضی شده است. لطفاً کد جدید دریافت کنید.'))
                 return render(request, 'accounts/verify_email.html', {
                     'form': form,
                     'email': email,
                     'expired': True,
                 })
 
-            if not hmac.compare_digest(verification.code, code):
+            if error == ERR_INVALID:
                 messages.error(request, _('کد تأیید اشتباه است.'))
                 return render(request, 'accounts/verify_email.html', {
                     'form': form,
                     'email': email,
                 })
-
-            verification.is_verified = True
-            verification.save()
-            user.is_active = True
-            user.save()
 
             request.session.pop('verify_email', None)
             request.session.cycle_key()
@@ -290,6 +308,7 @@ class ForgetPasswordVerifyView(View):
             'email': email,
         })
 
+    @method_decorator(ratelimit(key='ip', rate='15/m', block=True))
     def post(self, request):
         email = request.session.get('reset_email')
         if not email:
@@ -301,34 +320,29 @@ class ForgetPasswordVerifyView(View):
             code = form.cleaned_data['code']
             new_password = form.cleaned_data['new_password1']
 
-            try:
-                user = User.objects.get(email=email, is_active=True)
-                reset_token = PasswordResetToken.objects.filter(
-                    user=user, is_used=False,
-                ).latest('created_at')
-            except (User.DoesNotExist, PasswordResetToken.DoesNotExist):
+            user, error = reset_password_with_code(email, code, new_password)
+
+            if error == ERR_NOT_FOUND:
                 messages.error(request, _('درخواست بازیابی یافت نشد. لطفاً دوباره تلاش کنید.'))
                 return redirect('accounts:forget_password')
 
-            if reset_token.is_expired():
-                messages.error(request, _('کد بازیابی منقضی شده است. لطفاً کد جدید دریافت کنید.'))
+            if error in (ERR_EXPIRED, ERR_TOO_MANY):
+                if error == ERR_TOO_MANY:
+                    messages.error(request, _('تعداد تلاش‌های ناموفق بیش از حد مجاز بود. لطفاً کد جدید دریافت کنید.'))
+                else:
+                    messages.error(request, _('کد بازیابی منقضی شده است. لطفاً کد جدید دریافت کنید.'))
                 return render(request, 'accounts/forget_password_verify.html', {
                     'form': form,
                     'email': email,
                     'expired': True,
                 })
 
-            if not hmac.compare_digest(reset_token.code, code):
+            if error == ERR_INVALID:
                 messages.error(request, _('کد بازیابی اشتباه است.'))
                 return render(request, 'accounts/forget_password_verify.html', {
                     'form': form,
                     'email': email,
                 })
-
-            user.set_password(new_password)
-            user.save()
-            reset_token.is_used = True
-            reset_token.save()
 
             request.session.pop('reset_email', None)
             messages.success(request, _('رمز عبور شما با موفقیت تغییر کرد.'))
@@ -430,37 +444,18 @@ def user_order_detail_view(request, order_id):
 @require_POST
 def user_order_cancel_view(request, order_id):
     """لغو سفارش - فقط برای سفارشاتی که ارسال نشده‌اند"""
-    from Cart_Module.models import Order
-    from django.http import Http404, HttpResponseForbidden
+    from Cart_Module.services import OrderNotCancellable, OrderNotFound, cancel_order
 
     try:
-        order = Order.objects.get(id=order_id, user=request.user)
-    except Order.DoesNotExist:
+        cancel_order(order_id, request.user)
+    except OrderNotFound:
         raise Http404("سفارش یافت نشد")
-
-    cancellable_statuses = ['pending', 'paid', 'processing']
-
-    if order.status not in cancellable_statuses:
+    except OrderNotCancellable:
         messages.error(request, _('این سفارش قابل لغو نیست.'))
-        return redirect('accounts:order_detail', order_id=order.id)
+        return redirect('accounts:order_detail', order_id=order_id)
 
-    if request.method == 'POST':
-        from django.db import transaction
-        with transaction.atomic():
-            order = type(order).objects.select_for_update().get(pk=order.pk)
-            if order.status not in cancellable_statuses:
-                messages.error(request, _('این سفارش قابل لغو نیست.'))
-                return redirect('accounts:order_detail', order_id=order.id)
-            for item in order.items.select_related('product').all():
-                if item.product:
-                    item.product.stock += item.quantity
-                    if item.product.stock > 0:
-                        item.product.is_available = True
-                    item.product.save(update_fields=['stock', 'is_available'])
-            order.status = 'cancelled'
-            order.save(update_fields=['status', 'updated_at'])
-        messages.success(request, _('سفارش با موفقیت لغو شد.'))
-        return redirect('accounts:orders')
+    messages.success(request, _('سفارش با موفقیت لغو شد.'))
+    return redirect('accounts:orders')
 
 
 @login_required

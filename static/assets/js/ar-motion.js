@@ -430,6 +430,254 @@
     }
 
     /* ----------------------------------------------------------------------
+       Mobile bottom navigation — one shared pill glides between items
+       ---------------------------------------------------------------------- */
+    function initBottomNav() {
+        var nav = $(".ar-bottomnav");
+        var inner = nav && $(".ar-bottomnav__inner", nav);
+        if (!inner) return;
+
+        var items = $$(":scope > a, :scope > button", inner);
+        if (!items.length) return;
+
+        var ink = $(".ar-bnav__ink", inner);
+        if (!ink) {
+            ink = doc.createElement("span");
+            ink.className = "ar-bnav__ink";
+            ink.setAttribute("aria-hidden", "true");
+            inner.insertBefore(ink, inner.firstChild);
+        }
+
+        var base = items.filter(function (el) { return el.classList.contains("is-active"); })[0] || items[0];
+        var temp = null;
+        var frame = 0;
+
+        var paint = function (el, animate) {
+            if (!el) return;
+            var ir = inner.getBoundingClientRect();
+            var icon = $("i", el) || el;
+            var r = icon.getBoundingClientRect();
+            if (!ir.width || !r.width) { ink.classList.remove("is-on"); return; }
+            var w = 46;
+            var h = 30;
+            var x = r.left - ir.left + r.width / 2 - w / 2;
+            var y = r.top - ir.top + r.height / 2 - h / 2;
+            if (!animate) ink.classList.remove("is-ready");
+            ink.style.setProperty("--bnav-x", x.toFixed(1) + "px");
+            ink.style.setProperty("--bnav-y", y.toFixed(1) + "px");
+            ink.classList.add("is-on");
+            if (!animate) {
+                void ink.offsetWidth;
+                requestAnimationFrame(function () { ink.classList.add("is-ready"); });
+            }
+        };
+        var schedule = function (el, animate) {
+            if (frame) cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(function () { frame = 0; paint(el, animate); });
+        };
+
+        var setTemp = function (btn) {
+            if (!btn) return;
+            if (temp === btn) return;
+            if (temp) temp.classList.remove("is-active");
+            if (base && base !== btn) base.classList.remove("is-active");
+            btn.classList.add("is-active");
+            temp = btn;
+            schedule(btn, true);
+        };
+        var clearTemp = function () {
+            if (!temp) return;
+            temp.classList.remove("is-active");
+            temp = null;
+            if (base) base.classList.add("is-active");
+            schedule(base, true);
+        };
+
+        items.forEach(function (el) {
+            on(el, "click", function () {
+                if (el.tagName === "A") schedule(el, true);
+            });
+            on(el, "keydown", function (e) {
+                if (e.key === "Enter" || e.key === " ") schedule(el, true);
+            });
+        });
+
+        /* Search / cart buttons light up while their layer is open */
+        [["ar-search", '[data-ar-open="ar-search"]'], ["ar-drawer-cart", '[data-ar-open="ar-drawer-cart"]']].forEach(function (pair) {
+            var layer = doc.getElementById(pair[0]);
+            var btn = $(pair[1], inner);
+            if (!layer || !btn) return;
+            on(layer, "ar:open", function () { setTemp(btn); });
+            on(layer, "ar:close", function () { clearTemp(); });
+        });
+
+        on(window, "resize", function () { schedule(temp || base, false); });
+        on(window, "orientationchange", function () { schedule(temp || base, false); });
+        on(doc, "ar:preloaded", function () { schedule(temp || base, false); });
+        if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { schedule(temp || base, false); });
+        if ("ResizeObserver" in window) {
+            new ResizeObserver(function () { schedule(temp || base, false); }).observe(inner);
+        }
+        schedule(base, false);
+    }
+
+    /* ----------------------------------------------------------------------
+       Swipe-to-dismiss for mobile drawers and bottom sheets
+       ---------------------------------------------------------------------- */
+    function initSheetGestures() {
+        var mobile = window.matchMedia("(max-width: 768px)");
+        var overlay = doc.getElementById("ar-overlay");
+
+        $$(".ar-drawer").forEach(function (el) {
+            var isSheet = el.id === "ar-drawer-cart" || el.id === "ar-filters";
+            var start = null;
+            var blockClick = false;
+            var blockTimer = 0;
+
+            on(doc, "click", function (e) {
+                if (!blockClick) return;
+                e.preventDefault();
+                e.stopPropagation();
+                blockClick = false;
+            }, true);
+
+            var clearInline = function () {
+                el.classList.remove("is-dragging");
+                el.style.transition = "";
+                el.style.transform = "";
+                if (overlay) {
+                    overlay.style.transition = "";
+                    overlay.style.opacity = "";
+                }
+                root.classList.remove("ar-dragging");
+            };
+
+            on(el, "ar:close", function () {
+                start = null;
+                clearInline();
+            });
+
+            on(el, "pointerdown", function (e) {
+                if (!mobile.matches || !el.classList.contains("is-open")) return;
+                if (e.pointerType === "mouse" && e.button !== 0) return;
+                if (start) return;
+                if (e.target.closest("input, textarea, select, [data-ar-no-swipe]")) return;
+                var head = e.target.closest(".ar-drawer__head");
+                var body = e.target.closest(".ar-drawer__body");
+                if (!head && !body) return;
+                if (isSheet) {
+                    /* Sheets drag by their grab handle / header only; the
+                       scrolling body keeps native vertical scrolling. */
+                    if (!head || e.target.closest("button, a")) return;
+                }
+                start = {
+                    id: e.pointerId,
+                    x: e.clientX,
+                    y: e.clientY,
+                    t: performance.now(),
+                    axis: null,
+                    dist: 0,
+                    dragging: false,
+                    dir: 1,
+                    width: el.getBoundingClientRect().width,
+                    height: el.getBoundingClientRect().height
+                };
+            });
+
+            on(el, "pointermove", function (e) {
+                if (!start || e.pointerId !== start.id) return;
+                var dx = e.clientX - start.x;
+                var dy = e.clientY - start.y;
+
+                if (!start.dragging) {
+                    if (isSheet) {
+                        if (dy > 7 && dy > Math.abs(dx) * 1.1) {
+                            start.axis = "y";
+                        } else if (Math.abs(dx) > 10 || dy < -10) {
+                            start = null;
+                            return;
+                        } else {
+                            return;
+                        }
+                    } else {
+                        var dir = window.getComputedStyle(el).direction === "rtl" ? 1 : -1;
+                        var closeDx = dx * dir;
+                        if (closeDx > 7 && Math.abs(dx) > Math.abs(dy) * 1.1) {
+                            start.axis = "x";
+                            start.dir = dir;
+                        } else if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+                            start = null;
+                            return;
+                        } else {
+                            return;
+                        }
+                    }
+                    start.dragging = true;
+                    el.classList.add("is-dragging");
+                    root.classList.add("ar-dragging");
+                    if (overlay) overlay.style.transition = "none";
+                    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+                }
+
+                if (e.cancelable) e.preventDefault();
+
+                var size = isSheet ? start.height : start.width;
+                var dist;
+                if (isSheet) {
+                    dist = dy < 0 ? dy * 0.22 : dy;
+                    el.style.transform = "translate3d(0," + dist.toFixed(1) + "px,0)";
+                } else {
+                    var raw = dx * start.dir;
+                    dist = raw < 0 ? raw * 0.22 : raw;
+                    el.style.transform = "translate3d(" + (dist * start.dir).toFixed(1) + "px,0,0)";
+                }
+                start.dist = dist;
+                if (overlay) {
+                    var progress = clamp(dist / Math.max(size, 1), 0, 1);
+                    overlay.style.opacity = String(1 - progress * 0.85);
+                }
+            });
+
+            var finish = function (e) {
+                if (!start || (e && e.pointerId !== start.id)) return;
+                var s = start;
+                start = null;
+                if (!s.dragging) return;
+
+                var elapsed = Math.max(1, performance.now() - s.t);
+                var velocity = s.dist / elapsed;
+                var size = isSheet ? s.height : s.width;
+                var shouldClose = s.dist > Math.min(140, size * 0.28) || (velocity > 0.45 && s.dist > 24);
+
+                blockClick = true;
+                clearTimeout(blockTimer);
+                blockTimer = setTimeout(function () { blockClick = false; }, 80);
+
+                if (shouldClose && window.Ario && window.Ario.closeLayer) {
+                    el.classList.remove("is-dragging");
+                    el.style.transform = "";
+                    if (overlay) {
+                        overlay.style.transition = "";
+                        overlay.style.opacity = "";
+                    }
+                    root.classList.remove("ar-dragging");
+                    window.Ario.closeLayer(el);
+                    clearInline();
+                } else {
+                    clearInline();
+                }
+            };
+            on(el, "pointerup", finish);
+            on(el, "pointercancel", function (e) {
+                if (!start || e.pointerId !== start.id) return;
+                var s = start;
+                start = null;
+                if (s.dragging) clearInline();
+            });
+        });
+    }
+
+    /* ----------------------------------------------------------------------
        Boot
        ---------------------------------------------------------------------- */
     var boot = function () {
@@ -437,6 +685,8 @@
         initNavInk();
         initTabInk();
         initDrawerIndex();
+        initBottomNav();
+        initSheetGestures();
         initFlyToCart();
         initGalleryZoom();
         initScrollRing();
@@ -448,5 +698,5 @@
     if (doc.readyState === "loading") on(doc, "DOMContentLoaded", boot);
     else boot();
 
-    window.ArioMotion = { version: "2026-12-21c" };
+    window.ArioMotion = { version: "2026-12-22a" };
 })();

@@ -161,6 +161,9 @@ class PageCacheMiddleware:
             return response
 
         response = self.get_response(request)
+        # Vary must be identical on MISS and HIT so shared caches never hand a
+        # cached anonymous page to a request carrying a session cookie.
+        patch_vary_headers(response, ('Cookie',))
 
         try:
             content_type = response.get('Content-Type', '')

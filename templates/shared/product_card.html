@@ -20,10 +20,10 @@
             {% if main %}
             {% thumb_url main.image 480 as main_src %}
             <img class="product-image" data-ar-img src="{{ main_src }}" alt="{{ main.alt_text|default:product.name }}"
-                 loading="lazy" decoding="async" width="400" height="500">
+                 {% if eager %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async" width="400" height="500">
             {% else %}
             <img class="product-image" data-ar-img src="{% static 'assets/images/v2/placeholder-product.webp' %}" alt="{{ product.name }}"
-                 loading="lazy" decoding="async" width="400" height="500">
+                 {% if eager %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async" width="400" height="500">
             {% endif %}
             {% endwith %}
             {% if imgs.1 %}

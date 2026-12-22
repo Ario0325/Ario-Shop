@@ -65,6 +65,13 @@ def organization_jsonld(context):
             contact['@type'] = 'ContactPoint'
             contact['contactType'] = 'customer service'
             data['contactPoint'] = contact
+        address = (getattr(info, 'office_address', '') or '').strip()
+        if address:
+            data['address'] = {
+                '@type': 'PostalAddress',
+                'streetAddress': address,
+                'addressCountry': 'IR',
+            }
     return _json_ld(data)
 
 
@@ -81,6 +88,14 @@ def website_jsonld(context):
         'name': 'آریو شاپ',
         'url': f'{base}/',
         'inLanguage': 'fa-IR',
+        'potentialAction': {
+            '@type': 'SearchAction',
+            'target': {
+                '@type': 'EntryPoint',
+                'urlTemplate': f'{base}/shop/search/?q={{search_term_string}}',
+            },
+            'query-input': 'required name=search_term_string',
+        },
     }
     return _json_ld(data)
 

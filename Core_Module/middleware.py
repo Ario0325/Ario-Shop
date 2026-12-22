@@ -6,8 +6,10 @@ scripts), plus Permissions-Policy and Cross-Origin-Resource-Policy.
 Also rejects TRACE/TRACK requests (cross-site tracing).
 """
 import secrets
+from urllib.parse import urlsplit
 
-from django.http import HttpResponseNotAllowed
+from django.conf import settings
+from django.http import HttpResponseNotAllowed, HttpResponsePermanentRedirect
 
 # Inline <script> blocks in the storefront templates carry nonce="{{ request.csp_nonce }}".
 STOREFRONT_CSP = (
@@ -80,3 +82,31 @@ class SecurityHeadersMiddleware:
         response.headers.setdefault('Cross-Origin-Resource-Policy', 'same-origin')
         response.headers.setdefault('X-XSS-Protection', '0')
         return response
+
+
+class CanonicalHostMiddleware:
+    """Redirect non-canonical hostnames to the pinned public origin (301).
+
+    The storefront is reachable through several PythonAnywhere hostnames and
+    each one served a 200 copy of the site, leaving duplicate-host
+    consolidation entirely to <link rel="canonical">. When
+    ``CANONICAL_HOST_REDIRECT`` is enabled (default in production), GET/HEAD
+    requests on any other host are permanently redirected to
+    ``SITE_BASE_URL`` (scheme + host, path + query preserved). Other methods
+    are passed through untouched so form posts never lose data.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if getattr(settings, 'CANONICAL_HOST_REDIRECT', False) and request.method in ('GET', 'HEAD'):
+            base = (getattr(settings, 'SITE_BASE_URL', '') or '').rstrip('/')
+            parts = urlsplit(base) if base else None
+            if parts and parts.scheme and parts.netloc:
+                host = request.get_host().lower()
+                # Django's test client sends Host: testserver (never valid in production).
+                if host != 'testserver' and host != parts.netloc.lower():
+                    target = f'{parts.scheme}://{parts.netloc}{request.get_full_path()}'
+                    return HttpResponsePermanentRedirect(target)
+        return self.get_response(request)

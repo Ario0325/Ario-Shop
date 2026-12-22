@@ -92,11 +92,11 @@
             clearInterval(ticker);
             value = 100;
             paint();
-            setTimeout(dismiss, 90);
+            setTimeout(dismiss, 60);
         };
 
         /* the loader is decorative: never wait for the full window load */
-        setTimeout(finish, 220);
+        setTimeout(finish, 140);
         on(window, "load", finish);
     }
 
@@ -123,17 +123,66 @@
             (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
         paintTheme(theme);
 
-        $$("[data-ar-theme-toggle]").forEach(function (btn) {
-            on(btn, "click", function () {
-                var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        /* Track the intended theme separately from the DOM: paintTheme runs
+           inside the View Transition callback on the next frame, so two very
+           fast taps must still flip twice instead of reading the stale attr. */
+        var current = theme === "dark" ? "dark" : "light";
+        var vtToken = 0;
+        var switchTheme = function (next, trigger) {
+            var apply = function () {
                 paintTheme(next);
                 store.set("ar-theme", next);
+            };
+            if (!doc.startViewTransition || reduceMotion.matches) {
+                apply();
+                return;
+            }
+            var rect = trigger && trigger.getBoundingClientRect ? trigger.getBoundingClientRect() : null;
+            var x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+            var y = rect ? rect.top + rect.height / 2 : 0;
+            var radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+            var token = ++vtToken;
+            root.classList.add("ar-theme-vt");
+            var vt;
+            try {
+                vt = doc.startViewTransition(apply);
+            } catch (err) {
+                root.classList.remove("ar-theme-vt");
+                apply();
+                return;
+            }
+            var done = function () {
+                if (token === vtToken) root.classList.remove("ar-theme-vt");
+            };
+            if (vt.ready && vt.ready.then) {
+                vt.ready.then(function () {
+                    if (token !== vtToken) return;
+                    root.animate(
+                        { clipPath: ["circle(0px at " + x + "px " + y + "px)", "circle(" + radius.toFixed(1) + "px at " + x + "px " + y + "px)"] },
+                        { duration: 480, easing: "cubic-bezier(.16, 1, .3, 1)", fill: "both", pseudoElement: "::view-transition-new(root)" }
+                    );
+                }).catch(function () {});
+            }
+            if (vt.finished && vt.finished.then) vt.finished.then(done, done);
+            else setTimeout(done, 700);
+        };
+
+        $$("[data-ar-theme-toggle]").forEach(function (btn) {
+            on(btn, "click", function () {
+                var next = current === "dark" ? "light" : "dark";
+                current = next;
+                switchTheme(next, btn);
                 toast("info", next === "dark" ? "حالت تاریک فعال شد" : "حالت روشن فعال شد", "", { duration: 2400 });
             });
         });
 
         var mq = window.matchMedia("(prefers-color-scheme: dark)");
-        var follow = function (e) { if (!store.get("ar-theme")) paintTheme(e.matches ? "dark" : "light"); };
+        var follow = function (e) {
+            if (!store.get("ar-theme")) {
+                current = e.matches ? "dark" : "light";
+                paintTheme(current);
+            }
+        };
         if (mq.addEventListener) mq.addEventListener("change", follow);
     }
 
@@ -176,6 +225,7 @@
         if (layers.length) closeLayer(layers[layers.length - 1].el, true);
 
         layers.push({ el: el, trigger: trigger || doc.activeElement, isModal: isModal });
+        root.classList.add("ar-layer-open");
 
         el.classList.add("is-open");
         el.setAttribute("aria-hidden", "false");
@@ -226,6 +276,7 @@
         if (!keepInert && !layers.length) {
             setPageInert(false);
             lockScroll(false);
+            root.classList.remove("ar-layer-open");
         }
 
         if (entry.trigger && entry.trigger.focus) {
@@ -306,6 +357,7 @@
                 root.classList.remove("is-preloading");
                 root.classList.add("is-preloaded");
                 layers = [];
+                root.classList.remove("ar-layer-open");
                 setPageInert(false);
                 lockScroll(false);
                 $$("form[data-submitting]").forEach(function (form) { delete form.dataset.submitting; });
@@ -623,6 +675,9 @@
                 return clamp(Math.round(Math.abs(track.scrollLeft) / track.clientWidth), 0, slides.length - 1);
             };
 
+            var counter = $("[data-ar-gallery-current]", gallery);
+            var painted = -1;
+
             var paint = function (i) {
                 thumbs.forEach(function (t, idx) {
                     t.classList.toggle("is-active", idx === i);
@@ -632,7 +687,21 @@
                     d.classList.toggle("is-active", idx === i);
                     d.setAttribute("aria-current", idx === i ? "true" : "false");
                 });
+                if (counter && painted >= 0 && i !== painted) {
+                    var nextLabel = toFa(String(i + 1));
+                    if (counter.textContent !== nextLabel) {
+                        counter.textContent = nextLabel;
+                        if (!reduceMotion.matches) {
+                            counter.classList.remove("is-swap");
+                            void counter.offsetWidth;
+                            counter.classList.add("is-swap");
+                        }
+                    }
+                }
+                painted = i;
             };
+
+            paint(currentIndex());
 
             var goTo = function (i, smooth) {
                 track.scrollTo({
@@ -2084,24 +2153,33 @@
         }, { rootMargin: "0px 0px -6% 0px", threshold: 0.02 });
 
         /* Stagger within each group (shelf, grid, category row, hero pair)
-           instead of a page-wide counter, so every row enters as one unit. */
+           instead of a page-wide counter, so every row enters as one unit.
+           Gaps shrink as the group goes on (non-uniform) so six cards land
+           in ~150ms instead of marching in at a fixed 55ms interval. */
         var groupSelector = "[data-ar-shelf], .ar-prodgrid, .ar-cats, .ar-bento__pair, .ar-grid, .ar-split, .ar-join";
-        items.forEach(function (el, i) {
+        var STAGGER_MS = [0, 42, 78, 108, 132, 150];
+        items.forEach(function (el) {
+            var step = 0;
             if (!el.style.getPropertyValue("--ar-delay")) {
                 var explicit = el.getAttribute("data-ar-delay");
                 if (explicit !== null) {
-                    el.style.setProperty("--ar-delay", explicit);
+                    step = parseInt(explicit, 10) || 0;
                 } else if (el.getAttribute("data-ar-reveal") === "head") {
-                    el.style.setProperty("--ar-delay", "0");
+                    step = 0;
                 } else {
                     var group = el.closest(groupSelector);
                     var peers = group ? $$("[data-ar-reveal]", group).filter(function (n) {
                         return n.closest(groupSelector) === group;
                     }) : [];
                     var idx = peers.indexOf(el);
-                    el.style.setProperty("--ar-delay", String(idx >= 0 ? Math.min(idx, 5) : 0));
+                    step = idx >= 0 ? idx : 0;
                 }
+                step = Math.max(0, Math.min(step, STAGGER_MS.length - 1));
+                el.style.setProperty("--ar-delay", String(step));
+            } else {
+                step = parseInt(el.style.getPropertyValue("--ar-delay"), 10) || 0;
             }
+            el.style.setProperty("--ar-delay-ms", STAGGER_MS[Math.max(0, Math.min(step, STAGGER_MS.length - 1))] + "ms");
             var rail = el.closest(railSelector);
             if (rail && rail !== el) {
                 if (!rails.has(rail)) rails.set(rail, []);
@@ -2276,12 +2354,19 @@
     }
 
     /* ----------------------------------------------------------------------
-       Image decode + shimmer
+       Image load + shimmer
        ---------------------------------------------------------------------- */
     function initImages() {
         $$("img[data-ar-img]").forEach(function (img) {
             var media = img.closest(".product-media");
-            if (media) media.classList.add("is-loading");
+            /* Above-the-fold cards load eagerly (loading="eager" +
+               fetchpriority="high"): they paint as soon as the bytes arrive,
+               never behind a shimmer/opacity gate. Lazy images keep the
+               shimmer until their own load event fires — calling decode() on
+               them here would force every off-screen image to download at
+               once and defeat native lazy loading. */
+            var eager = img.loading === "eager" || img.getAttribute("fetchpriority") === "high";
+            if (media && !eager) media.classList.add("is-loading");
 
             function done() {
                 img.classList.add("is-ready");
@@ -2292,12 +2377,7 @@
                 done();
                 return;
             }
-            if (typeof img.decode === "function") {
-                img.decode().then(done).catch(done);
-            } else {
-                on(img, "load", done);
-                on(img, "error", done);
-            }
+            on(img, "load", done);
             on(img, "error", done);
         });
     }

@@ -73,10 +73,39 @@
 html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
     scroll-padding-top: calc(var(--header-total) + 16px);
     -moz-tab-size: 4;
     tab-size: 4;
+}
+
+/* Mobile platform baseline: kill the 300ms double-tap-zoom wait, keep button
+   labels from being selected by a long press, and stop iOS Safari from
+   zooming the page when a <16px input receives focus. */
+a,
+button,
+[role="button"],
+summary,
+select,
+input[type="submit"],
+input[type="button"] { touch-action: manipulation; }
+
+button,
+[role="button"],
+.ar-btn,
+.ar-tab,
+.ar-chip,
+.ar-swatch,
+.ar-size,
+.ar-burger { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+@media (pointer: coarse) {
+    html body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    html body textarea,
+    html body select { font-size: 16px; }
+    /* OTP cells are intentionally larger than the 16px floor */
+    html body .ar-otp input { font-size: 1.15rem; }
 }
 
 body {
@@ -470,17 +499,16 @@ hr {
 /* --------------------------------------------------------------------------
    8. Motion primitives
    -------------------------------------------------------------------------- */
+/* Scroll reveal is transform-only: elements are painted from the first frame
+   (never opacity: 0), so above-the-fold content is not held back for LCP and
+   a failed ar.js cannot leave sections invisible. */
 .ar-js [data-ar-reveal] {
-    opacity: 0;
     transform: translate3d(0, 22px, 0);
-    transition:
-        opacity var(--t-slower) var(--ease-out),
-        transform var(--t-slower) var(--ease-out);
-    transition-delay: calc(var(--ar-delay, 0) * 90ms);
+    transition: transform var(--t-slower) var(--ease-out);
+    transition-delay: var(--ar-delay-ms, calc(var(--ar-delay, 0) * 90ms));
 }
 
 .ar-js [data-ar-reveal].is-in {
-    opacity: 1;
     transform: none;
 }
 
@@ -508,20 +536,21 @@ hr {
     to { transform: rotate(360deg); }
 }
 
+/* The page content is intentionally NOT faded in as a whole: a main-level
+   opacity animation hides every LCP candidate for its duration. */
 .ar-page-content {
-    animation: arFadeUp var(--t-slower) var(--ease-out) both;
+    animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
 
     /* Gentler, not zero: keep colour/opacity feedback, drop movement. */
-    .ar-page-content { animation: none; }
     .ar-scrollprogress i { transition: none; }
 
     .ar-js [data-ar-reveal] {
-        opacity: 1;
         transform: none;
+        transition: none;
     }
 }
 

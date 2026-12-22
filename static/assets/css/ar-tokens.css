@@ -223,8 +223,16 @@
     --z-preload:       2000;
 }
 
-/* the utility strip collapses and the bar shrinks while scrolling */
-html.is-hdr-compact { --hdr-offset: 62px; }
+/* Compact header: the offset is only consumed by sticky panels below, so it
+   is scoped to them instead of :root — changing an inherited custom property
+   on <html> invalidates style for the whole tree on every scroll toggle. */
+html.is-hdr-compact .ar-toasts,
+html.is-hdr-compact .ar-filters,
+html.is-hdr-compact .ar-buybox,
+html.is-hdr-compact .ar-cartaside,
+html.is-hdr-compact .ar-account__nav,
+html.is-hdr-compact .ar-contact__aside,
+html.is-hdr-compact .ar-toolbar { --hdr-offset: 62px; }
 
 /* --------------------------------------------------------------------------
    Semantic — dark
@@ -283,7 +291,9 @@ html.is-hdr-compact { --hdr-offset: 62px; }
     color-scheme: dark;
 }
 
-/* system dark when the visitor has not chosen a theme explicitly */
+/* system dark when the visitor has not chosen a theme explicitly.
+   Keep this map in sync with [data-theme="dark"] above — the guard test
+   Core_Module/tests/test_design_system.py fails if a token is missing. */
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
         --bg:              #150A10;
@@ -294,24 +304,48 @@ html.is-hdr-compact { --hdr-offset: 62px; }
         --surface-3:       #2D1722;
         --glass:           rgba(31, 15, 24, .72);
         --glass-strong:    rgba(31, 15, 24, .9);
+
         --text:            #F6ECE6;
         --text-2:          #E2D2CB;
         --muted:           #B9A6AF;
         --faint:           #A08C98;
+        --on-dark:         #FBF4EF;
+
         --border:          #3A2430;
         --border-2:        #4A2F3D;
         --border-soft:     rgba(246, 236, 230, .08);
         --hairline:        rgba(246, 236, 230, .14);
+
         --brand:           var(--peach-400);
         --brand-2:         var(--peach-500);
+        --brand-deep:      var(--p-950);
+        --brand-plate:     #120710;
         --brand-soft:      rgba(176, 112, 138, .16);
         --on-brand:        var(--p-900);
+
+        --accent:          var(--peach-400);
+        --accent-2:        var(--peach-500);
         --accent-soft:     rgba(217, 154, 108, .14);
-        --brand-plate:     #120710;
+        --accent-ink:      var(--p-900);
+
+        --rose:            #D8A9BC;
+
+        --success:         #6BC79B;
+        --success-soft:    rgba(46, 125, 91, .18);
+        --danger:          #F0909B;
+        --danger-soft:     rgba(178, 58, 72, .18);
+        --warning:         #E9B567;
+        --warning-soft:    rgba(181, 118, 42, .18);
+        --info:            #8FB6D6;
+        --info-soft:       rgba(64, 105, 138, .2);
+
         --sh-1: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 14px rgba(0, 0, 0, .24);
         --sh-2: 0 2px 8px rgba(0, 0, 0, .34), 0 16px 40px rgba(0, 0, 0, .32);
         --sh-3: 0 10px 26px rgba(0, 0, 0, .4), 0 40px 80px rgba(0, 0, 0, .45);
+        --sh-accent: 0 12px 30px rgba(217, 154, 108, .18);
+        --sh-brand: 0 14px 34px rgba(0, 0, 0, .4);
         --sh-inset: inset 0 1px 0 rgba(255, 255, 255, .06);
+
         color-scheme: dark;
     }
 }

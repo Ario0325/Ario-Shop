@@ -9,7 +9,9 @@
 {% block og_description %}خرید آنلاین از آریو شاپ؛ منتخبی از پوشاک، کیف و اکسسوری با ضمانت اصالت، ارسال سریع و بازگشت ۷ روزه کالا.{% endblock %}
 {% block og_image %}{{ seo_base_url }}{% static 'assets/images/v2/hero-main.webp' %}{% endblock %}
 {% block og_image_alt %}کالکشن آریو شاپ — بافت تور و پارچه{% endblock %}
-{% block extra_css %}
+{% block head_preload %}
+<!-- LCP image is announced before the font preloads so it wins the first
+     bandwidth slice on slow mobile connections. -->
 <link rel="preload" as="image"
       href="{% static 'assets/images/v2/hero-main.webp' %}"
       imagesrcset="{% static 'assets/images/v2/hero-main-640.webp' %} 640w, {% static 'assets/images/v2/hero-main.webp' %} 778w"

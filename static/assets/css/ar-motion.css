@@ -37,6 +37,18 @@
     to   { opacity: 1; transform: none; }
 }
 
+/* Theme toggle: circular reveal from the pressed control (View Transitions).
+   ar.js adds .ar-theme-vt around startViewTransition() and animates the new
+   root snapshot with clip-path; these rules neutralise the page-transition
+   animations so only the circle reveal plays. */
+html.ar-theme-vt::view-transition-old(root),
+html.ar-theme-vt::view-transition-new(root) {
+    animation: none !important;
+    mix-blend-mode: normal;
+}
+html.ar-theme-vt::view-transition-old(root) { z-index: 1; }
+html.ar-theme-vt::view-transition-new(root) { z-index: 2; }
+
 /* Shared product image: card thumbnail -> product page hero */
 .ar-gallery__slide:first-child img { view-transition-name: ar-product-hero; }
 ::view-transition-group(ar-product-hero) {
@@ -98,12 +110,8 @@
 .ar-line:nth-child(1) > span { animation-delay: 380ms; }
 .ar-line:nth-child(2) > span { animation-delay: 460ms; }
 
-/* The loader holds the timeline until it hands the page over. */
-html.is-preloading .ar-hero *,
-html.is-preloading .ar-hero *::before,
-html.is-preloading .ar-hero *::after {
-    animation-play-state: paused !important;
-}
+/* The hero timeline runs from first paint: the splash overlay is decorative
+   and no longer pauses content animations. */
 
 /* Ambient drift for the plum statement panel rings */
 .ar-bento__panel::before { animation: arOrbitA 16s ease-in-out infinite alternate; }
@@ -159,30 +167,49 @@ html.is-preloading .ar-hero *::after {
 }
 
 /* Product cards reveal with a short, capped stagger and release their
-   animation afterwards so the hover lift keeps its own fast transition. */
+   animation afterwards so the hover lift keeps its own fast transition.
+   The entrance only animates transform: cards stay painted from the first
+   frame, so above-the-fold product images are not held back for LCP, and a
+   failed ar.js can never leave the grid invisible. */
 .ar-js [data-ar-reveal="product"] {
-    opacity: 0;
     transform: translate3d(0, 26px, 0) scale(.985);
 }
 .ar-js [data-ar-reveal="product"].is-in {
-    opacity: 1;
     transform: none;
     animation: arCardIn 700ms var(--ease-out) backwards;
-    animation-delay: calc(var(--ar-delay, 0) * 55ms);
+    animation-delay: var(--ar-delay-ms, calc(var(--ar-delay, 0) * 55ms));
 }
 @keyframes arCardIn {
-    from { opacity: 0; transform: translate3d(0, 26px, 0) scale(.985); }
-    to   { opacity: 1; transform: none; }
+    from { transform: translate3d(0, 26px, 0) scale(.985); }
+    to   { transform: none; }
 }
 
 /* Category arches + editorial tiles get a slightly longer settle */
 .ar-js .ar-cats > .ar-cat.is-in .ar-cat__media {
     animation: arCatIn 760ms var(--ease-out) backwards;
-    animation-delay: calc(var(--ar-delay, 0) * 80ms);
+    animation-delay: var(--ar-delay-ms, calc(var(--ar-delay, 0) * 80ms));
 }
 @keyframes arCatIn {
     from { opacity: .4; transform: translate3d(0, 20px, 0) scale(.96); }
     to   { opacity: 1; transform: none; }
+}
+
+/* Scroll-linked editorial drift (progressive: CSS view() timeline, off the
+   main thread). Individual `scale`/`translate` compose with the hover
+   `transform` on the same images instead of overriding it. */
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .ar-split__story img,
+        .ar-cat__media img {
+            animation: arEditorialDrift linear both;
+            animation-timeline: view();
+            animation-range: entry 5% exit 85%;
+        }
+    }
+}
+@keyframes arEditorialDrift {
+    from { scale: 1.085; translate: 0 -9px; }
+    to   { scale: 1.015; translate: 0 9px; }
 }
 
 /* --------------------------------------------------------------------------
@@ -280,12 +307,118 @@ html.is-preloading .ar-hero *::after {
 [data-theme="dark"] .ar-themeico__sun { display: block; opacity: 1; transform: rotate(0deg) scale(1); }
 
 /* --------------------------------------------------------------------------
+   4b. Mobile bottom navigation — one shared pill glides between items
+   -------------------------------------------------------------------------- */
+.ar-bottomnav__inner { position: relative; }
+.ar-bottomnav a,
+.ar-bottomnav button { z-index: 1; -webkit-user-select: none; user-select: none; }
+.ar-bottomnav a i,
+.ar-bottomnav button i {
+    transition: transform 160ms var(--ease-out), color var(--t-fast) var(--ease);
+}
+.ar-bottomnav a:active i,
+.ar-bottomnav button:active i { transform: scale(.86); }
+
+/* The sliding pill replaces the static top bar from the base layer */
+.ar-bottomnav a.is-active::before,
+.ar-bottomnav button.is-active::before { display: none; }
+
+.ar-bnav__ink {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    width: 46px;
+    height: 30px;
+    border-radius: 15px;
+    background: color-mix(in srgb, var(--brand) 11%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(var(--bnav-x, 0px), var(--bnav-y, 0px), 0);
+}
+[data-theme="dark"] .ar-bnav__ink { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.ar-bnav__ink.is-on { opacity: 1; }
+.ar-bnav__ink.is-ready {
+    transition: transform 340ms var(--ease-spring-soft), opacity 200ms var(--ease);
+}
+
+/* --------------------------------------------------------------------------
    5. Overlays: drawers, search, cart popover, modal, buy bar
    -------------------------------------------------------------------------- */
 .ar-drawer {
     transition: transform var(--t-sheet) var(--ease-drawer), visibility var(--t-sheet);
 }
 .ar-overlay { transition: opacity 300ms var(--ease-out), visibility 300ms; }
+
+/* Mobile bottom sheets: cart + filters rise from the bottom edge, with a
+   grab handle and swipe-down dismissal (initSheetGestures). */
+@media (max-width: 768px) {
+    #ar-drawer-cart,
+    #ar-filters {
+        top: auto;
+        bottom: 0;
+        inset-inline: 0;
+        width: 100%;
+        max-height: min(88dvh, 760px);
+        border-radius: var(--r-xl) var(--r-xl) 0 0;
+        transform: translate3d(0, 100%, 0);
+        box-shadow: 0 -24px 64px rgba(20, 8, 16, .30);
+        transition: transform var(--t-sheet) var(--ease-drawer), visibility var(--t-sheet);
+    }
+    #ar-drawer-cart.is-open,
+    #ar-filters.is-open { transform: translate3d(0, 0, 0); }
+    #ar-drawer-cart .ar-drawer__body,
+    #ar-filters .ar-drawer__body { min-height: 0; }
+
+    #ar-drawer-cart .ar-drawer__head,
+    #ar-filters .ar-drawer__head {
+        position: relative;
+        padding-top: 26px;
+        touch-action: none;
+        cursor: grab;
+    }
+    #ar-drawer-cart .ar-drawer__head::before,
+    #ar-filters .ar-drawer__head::before {
+        content: "";
+        position: absolute;
+        top: 9px;
+        left: 50%;
+        width: 42px;
+        height: 4px;
+        border-radius: var(--r-pill);
+        background: var(--border-2);
+        transform: translateX(-50%);
+    }
+    #ar-drawer-cart .ar-drawer__foot {
+        padding-bottom: calc(var(--sp-5) + env(safe-area-inset-bottom, 0px));
+    }
+    #ar-drawer-cart:not(:has(.ar-drawer__foot)) .ar-drawer__body {
+        padding-bottom: calc(var(--sp-5) + env(safe-area-inset-bottom, 0px));
+    }
+    #ar-filters .ar-drawer__body { padding-bottom: 0; }
+    #ar-filters .ar-filters__actions {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        margin: 10px -20px 0;
+        padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+        background: var(--glass-strong);
+        border-top: 1px solid var(--border-soft);
+        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(14px);
+    }
+}
+
+/* Drawer gesture surfaces: vertical scrolling stays native, horizontal
+   swipes on the nav drawer and downward drags on sheet headers reach JS. */
+#ar-drawer-nav .ar-drawer__head,
+#ar-drawer-nav .ar-drawer__body { touch-action: pan-y; }
+/* Keep anchors from starting a native drag when the drawer is swiped with a
+   mouse / trackpad (touch never starts one, but hybrid devices can). */
+.ar-drawer a { -webkit-user-drag: none; user-select: none; }
+.ar-drawer.is-dragging { transition: none !important; }
+html.ar-dragging,
+html.ar-dragging * { -webkit-user-select: none !important; user-select: none !important; }
 
 .ar-drawer.is-open .ar-drawer__head,
 .ar-drawer.is-open .ar-drawer__search,
@@ -406,6 +539,19 @@ html.is-preloading .ar-hero *::after {
     .ar-tile:hover .ar-tile__img,
     .ar-cat:hover .ar-cat__media img,
     .ar-split__story:hover img { transform: none; }
+    /* Touch tablets have no hover to reveal the quick-add button */
+    .ar-product .product-action { opacity: 1; transform: none; }
+    .ar-product .product-action-vertical { display: none; }
+    /* Pressable controls must not stay lifted after a tap */
+    .ar-btn:hover,
+    .ar-cartbtn:hover,
+    .ar-chip:hover,
+    .ar-socials a:hover,
+    .ar-drawer__close:hover,
+    .ar-suggestion:hover { transform: none; }
+    .ar-btn::after { display: none; }
+    .ar-footer__links a:hover { padding-inline-start: 0; }
+    .ar-burger:hover span:nth-child(2) { width: 68%; }
 }
 
 .ar-product .btn-product {
@@ -501,6 +647,56 @@ html.is-preloading .ar-hero *::after {
 /* --------------------------------------------------------------------------
    7. Product detail: gallery zoom, entrance, qty, tabs, accordion
    -------------------------------------------------------------------------- */
+/* Image counter pill — updates with the active slide */
+.ar-gallery__counter {
+    position: absolute;
+    bottom: 14px;
+    inset-inline-start: 14px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 34px;
+    padding-inline: 12px;
+    border-radius: var(--r-pill);
+    background: rgba(20, 8, 16, .48);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    font-size: var(--fs-2xs);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+.ar-gallery__counter b { display: inline-block; font-weight: 800; }
+.ar-gallery__counter b.is-swap { animation: arCounterSwap 240ms var(--ease-out); }
+@keyframes arCounterSwap {
+    from { opacity: .25; transform: translate3d(0, 7px, 0); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* Fullscreen zoom dialog: soft scale/fade entry + exit (@starting-style) */
+.ar-zoom {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(.97);
+    transition:
+        opacity 220ms var(--ease-out),
+        transform 260ms var(--ease-out),
+        overlay 260ms allow-discrete,
+        display 260ms allow-discrete;
+}
+.ar-zoom[open] { opacity: 1; transform: none; }
+@starting-style {
+    .ar-zoom[open] { opacity: 0; transform: translate3d(0, 10px, 0) scale(.97); }
+}
+.ar-zoom::backdrop {
+    opacity: 0;
+    transition: opacity 220ms var(--ease-out), overlay 260ms allow-discrete, display 260ms allow-discrete;
+}
+.ar-zoom[open]::backdrop { opacity: 1; }
+@starting-style {
+    .ar-zoom[open]::backdrop { opacity: 0; }
+}
+
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     .ar-gallery__main .ar-gallery__slide img {
         transition: transform 560ms var(--ease-out);
@@ -609,6 +805,16 @@ html.is-preloading .ar-hero *::after {
     .ar-toast { transform: translate3d(0, 16px, 0) scale(.98); }
     .ar-toast.is-in { transform: none; }
     .ar-toast.is-leaving { transform: translate3d(0, 12px, 0) scale(.98); }
+
+    /* While a drawer or sheet is open, toasts move to the top edge so they
+       never cover the sheet's sticky footer / checkout button. */
+    html.ar-layer-open .ar-toasts {
+        top: calc(12px + env(safe-area-inset-top, 0px));
+        bottom: auto;
+    }
+    html.ar-layer-open .ar-toast { transform: translate3d(0, -12px, 0) scale(.98); }
+    html.ar-layer-open .ar-toast.is-in { transform: none; }
+    html.ar-layer-open .ar-toast.is-leaving { transform: translate3d(0, -8px, 0) scale(.98); }
 }
 
 /* Circular reading progress around the back-to-top button */
@@ -636,8 +842,8 @@ html.is-preloading .ar-hero *::after {
     inset-inline-end: 8px;
     display: grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
     border: 1px solid var(--border);
     background: var(--surface);
@@ -653,6 +859,11 @@ html.is-preloading .ar-hero *::after {
 .ar-marquee:hover .ar-marquee__pause,
 .ar-marquee:focus-within .ar-marquee__pause,
 .ar-marquee__pause:focus-visible { opacity: 1; }
+/* Touch devices have no hover: keep the pause control visible so the moving
+   strip can always be stopped (WCAG 2.2.2). */
+@media (hover: none) {
+    .ar-marquee__pause { opacity: .92; }
+}
 @media (hover: none) {
     .ar-marquee__pause { opacity: 1; }
 }
@@ -791,6 +1002,7 @@ html.is-preloading .ar-hero *::after {
     .ar-count__num.is-tick,
     .ar-toast.is-in .ar-toast__icon,
     .ar-panel.is-active,
+    .ar-gallery__counter b.is-swap,
     .ar-preloader__glow,
     .ar-preloader__ring,
     .ar-preloader__glyph,
@@ -811,7 +1023,9 @@ html.is-preloading .ar-hero *::after {
     .ar-searchpanel__form,
     .ar-searchpanel__tags,
     .ar-buybar,
-    .ar-overlay {
+    .ar-overlay,
+    .ar-zoom,
+    .ar-zoom::backdrop {
         transition-duration: 1ms !important;
     }
     .ar-drawer,
@@ -821,7 +1035,8 @@ html.is-preloading .ar-hero *::after {
     .ar-modal__dialog,
     .ar-searchpanel__form,
     .ar-searchpanel__tags,
-    .ar-buybar { transform: none !important; }
+    .ar-buybar,
+    .ar-zoom { transform: none !important; }
     .ar-searchpanel__form,
     .ar-searchpanel__tags { opacity: 1; }
 
@@ -869,6 +1084,11 @@ html.is-preloading .ar-hero *::after {
 
     .ar-nav-ink { transition: none; }
     .ar-tabs--ink.is-pilled::before { transition-property: opacity !important; transition-duration: 1ms !important; }
+    .ar-bnav__ink { transition: none !important; }
+    .ar-bottomnav a i,
+    .ar-bottomnav button i { transition: none !important; }
+    .ar-bottomnav a:active i,
+    .ar-bottomnav button:active i { transform: none !important; }
     .ar-fly { display: none; }
     .ar-product .product-media::after { display: none; }
     .ar-gallery__main .ar-gallery__slide img { transform: none !important; }

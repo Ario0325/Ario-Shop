@@ -2,7 +2,7 @@
 <html lang="fa-IR" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#24101B">
@@ -45,6 +45,8 @@
         var dark = saved ? saved === 'dark'
             : !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (dark) d.setAttribute('data-theme', 'dark');
+        var mt = document.querySelector('meta[name="theme-color"]');
+        if (mt) mt.setAttribute('content', dark ? '#150A10' : '#24101B');
         try {
             if (sessionStorage.getItem('ar-loaded') !== '1') d.classList.add('is-preloading');
         } catch (e) {
@@ -59,6 +61,7 @@
     })();
     </script>
 
+    {% block head_preload %}{% endblock %}
     {% include 'shared/style.html' %}
     {% block extra_css %}{% endblock %}
 </head>

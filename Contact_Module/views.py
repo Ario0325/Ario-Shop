@@ -5,8 +5,8 @@ from django_ratelimit.decorators import ratelimit
 from .forms import ContactForm
 
 
-@ratelimit(key='ip', rate='5/m', block=True)
-@ratelimit(key='post:email', rate='10/d', block=True)
+@ratelimit(key='ip', rate='5/m', method='POST', block=True)
+@ratelimit(key='post:email', rate='10/d', method='POST', block=True)
 def contact_view(request):
     """Contact form view with rate limiting"""
     if request.method == 'POST':

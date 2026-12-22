@@ -3,6 +3,8 @@
 > مستندات فنی معماری پروژه برای توسعه‌دهندگان و دستیارهای AI
 >
 > **یادداشت (آذر ۱۴۰۵):** این سند ساختار پایه پروژه (خرداد ۱۴۰۵) را توصیف می‌کند. تغییرات جدیدتر — انتخاب دیتابیس با `DB_ENGINE` (SQLite/PostgreSQL)، میدل‌ور `SecurityHeadersMiddleware` با CSP نونسی، کش تمام‌صفحه‌ای `PageCacheMiddleware` برای بازدیدکنندگان ناشناس، باطل‌سازی کش با سیگنال‌ها، داده ساختاریافته JSON-LD (`Core_Module/templatetags/seo_tags.py`) و وبهوک‌های n8n — در `docs/reports/BENCHMARK_REPORT.md` (بخش ۱۱) فهرست شده‌اند.
+>
+> **بازبینی معماری (آذر ۱۴۰۵):** چرخه حیات سفارش (ثبت/پرداخت/لغو) به سرویس‌های دامنه در `Cart_Module/services.py` (`place_order`, `pay_order`, `cancel_order`) منتقل شد؛ پرداخت idempotent و اتمیک است، لغو سفارش فقط در صورت رزرو واقعی موجودی انبار را برمی‌گرداند و سهم کد تخفیف را آزاد می‌کند. OTPها محدودیت تلاش دارند (`OTP_MAX_ATTEMPTS`) و ارسال وبهوک‌ها از کلاینت مشترک `Core_Module/webhooks.py` با تنظیمات پویا و `ThreadPoolExecutor` انجام می‌شود. جزئیات در `docs/reports/ARCHITECTURE_REVIEW_2026-12.md`.
 
 ## ۱. نمای کلی معماری
 
