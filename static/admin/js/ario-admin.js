@@ -9,14 +9,22 @@
     var doc = document;
     var body = doc.body;
     var root = doc.documentElement;
+    root.classList.add('adm-js');
     var MOBILE = '(max-width: 1024px)';
     var THEME_KEY = 'ario-admin-theme';
+
+    function faDigits(n) {
+        return String(n).replace(/[0-9]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[Number(d)]; });
+    }
 
     function $(sel, ctx) { return (ctx || doc).querySelector(sel); }
     function $$(sel, ctx) { return Array.prototype.slice.call((ctx || doc).querySelectorAll(sel)); }
     function isMobile() { return window.matchMedia(MOBILE).matches; }
 
     /* ── theme ─────────────────────────────────────────────────────────────── */
+    var THEME_LIGHT = '#F3E7DC';
+    var THEME_DARK = '#140913';
+
     function currentTheme() {
         return root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
     }
@@ -28,12 +36,38 @@
         try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* private mode */ }
 
         var meta = $('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', theme === 'dark' ? '#150A10' : '#F7F1EA');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? THEME_DARK : THEME_LIGHT);
 
         var btn = $('#adm-theme');
         if (btn) btn.setAttribute('aria-label', theme === 'dark' ? 'روشن کردن پوسته' : 'تاریک کردن پوسته');
 
         doc.dispatchEvent(new CustomEvent('adm:themechange', { detail: { theme: theme } }));
+    }
+
+    /* circular reveal from the toggle button (View Transitions) */
+    function switchTheme(next, trigger) {
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!doc.startViewTransition || reduce) {
+            applyTheme(next);
+            return;
+        }
+        var rect = trigger && trigger.getBoundingClientRect
+            ? trigger.getBoundingClientRect()
+            : { left: window.innerWidth, top: 0, width: 0, height: 0 };
+        var x = rect.left + rect.width / 2;
+        var y = rect.top + rect.height / 2;
+        var radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+
+        root.classList.add('adm-theme-vt');
+        var vt = doc.startViewTransition(function () { applyTheme(next); });
+        vt.ready.then(function () {
+            root.animate(
+                { clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + radius + 'px at ' + x + 'px ' + y + 'px)'] },
+                { duration: 460, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'both', pseudoElement: '::view-transition-new(root)' }
+            );
+        }).catch(function () { /* transition skipped */ });
+        var clear = function () { root.classList.remove('adm-theme-vt'); };
+        vt.finished.then(clear).catch(clear);
     }
 
     function initTheme() {
@@ -46,11 +80,11 @@
             : 'light';
         if (theme === 'dark') root.setAttribute('data-theme', 'dark');
         var meta = $('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', theme === 'dark' ? '#150A10' : '#F7F1EA');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? THEME_DARK : THEME_LIGHT);
         if (btn) {
             btn.setAttribute('aria-label', theme === 'dark' ? 'روشن کردن پوسته' : 'تاریک کردن پوسته');
             btn.addEventListener('click', function () {
-                applyTheme(currentTheme() === 'dark' ? 'light' : 'dark');
+                switchTheme(currentTheme() === 'dark' ? 'light' : 'dark', btn);
             });
         }
     }
@@ -302,11 +336,168 @@
         if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
     }
 
-    /* ── compact mobile filters ────────────────────────────────────────────── */
+    /* ── compact mobile filters: toggle pill + bottom sheet ────────────────── */
     function initFilterCollapse() {
         var filter = $('#changelist-filter');
-        if (!filter || !window.matchMedia('(max-width: 1024px)').matches) return;
+        if (!filter) return;
+        var mq = window.matchMedia('(max-width: 1024px)');
+        if (!mq.matches) return;
         $$('details', filter).forEach(function (item) { item.open = false; });
+
+        var host = filter.parentNode;
+        var list = $('#changelist') || host;
+        if (!host) return;
+
+        var toggle = doc.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'adm-filter-toggle';
+        toggle.setAttribute('aria-controls', 'changelist-filter');
+        toggle.setAttribute('aria-expanded', 'false');
+        var activeCount = filter.querySelectorAll('details li.selected').length;
+        toggle.innerHTML = '<svg aria-hidden="true"><use href="#i-layers"/></svg><span>فیلترها</span>' +
+            (activeCount ? '<span class="adm-filter-toggle__badge">' + faDigits(activeCount) + '</span>' : '');
+        host.insertBefore(toggle, filter);
+
+        var close = doc.createElement('button');
+        close.type = 'button';
+        close.className = 'adm-filter-close';
+        close.setAttribute('aria-label', 'بستن فیلترها');
+        close.innerHTML = '<svg aria-hidden="true"><use href="#i-close"/></svg><span>بستن</span>';
+        filter.insertBefore(close, filter.firstChild);
+
+        var scrim = doc.createElement('div');
+        scrim.className = 'adm-filter-scrim';
+        doc.body.appendChild(scrim);
+
+        function setOpen(open) {
+            list.classList.toggle('is-filters-open', open);
+            body.classList.toggle('adm-filters-open', open);
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (open) close.focus(); else toggle.focus();
+        }
+        toggle.addEventListener('click', function () { setOpen(!list.classList.contains('is-filters-open')); });
+        close.addEventListener('click', function () { setOpen(false); });
+        scrim.addEventListener('click', function () { setOpen(false); });
+        doc.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && list.classList.contains('is-filters-open')) setOpen(false);
+        });
+    }
+
+    /* ── mobile bottom nav: sliding ink pill ───────────────────────────────── */
+    function initBottomNav() {
+        var nav = $('#adm-bnav');
+        if (!nav) return;
+        var items = $$('.adm-bnav__item', nav);
+        var active = $('.adm-bnav__item.is-active', nav);
+        if (active && items.length) {
+            var index = items.indexOf(active);
+            nav.style.setProperty('--adm-bnav-i', String(Math.max(index, 0)));
+            nav.classList.add('is-ready');
+        }
+        var menu = $('#adm-bnav-menu');
+        if (menu) {
+            menu.addEventListener('click', function () {
+                var burger = $('#adm-burger');
+                if (burger) burger.click();
+            });
+        }
+    }
+
+    /* ── flag pages with a save bar (hides bottom nav even without :has) ───── */
+    function initSubmitFlag() {
+        if ($('.submit-row')) body.classList.add('adm-has-submit');
+    }
+
+    /* ── live preview chip for image uploads ───────────────────────────────── */
+    var IMAGE_EXT = /\.(jpe?g|png|webp|gif|bmp|tiff?|heic|heif|avif)$/i;
+
+    function humanSize(bytes) {
+        if (!bytes && bytes !== 0) return '';
+        if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1).replace('.', '٫') + ' مگابایت';
+        return Math.max(Math.round(bytes / 1024), 1).toLocaleString('fa-IR') + ' کیلوبایت';
+    }
+
+    function initFilePreviews() {
+        var inputs = $$('input[type="file"]');
+        if (!inputs.length || !window.FileReader || !window.URL || !URL.createObjectURL) return;
+
+        inputs.forEach(function (input) {
+            if (input.dataset.admPreview === '1') return;
+            input.dataset.admPreview = '1';
+            var holder = null;
+            var objectUrl = null;
+
+            function clear() {
+                if (objectUrl) { try { URL.revokeObjectURL(objectUrl); } catch (e) { /* ignore */ } objectUrl = null; }
+                if (holder && holder.parentNode) holder.parentNode.removeChild(holder);
+                holder = null;
+            }
+
+            input.addEventListener('change', function () {
+                clear();
+                var file = input.files && input.files[0];
+                if (!file) return;
+                var accept = (input.getAttribute('accept') || '').toLowerCase();
+                var looksImage = (accept.indexOf('image') !== -1) || IMAGE_EXT.test(file.name || '');
+                if (!looksImage || (file.type && file.type.indexOf('image/') !== 0 && !IMAGE_EXT.test(file.name || ''))) return;
+
+                holder = doc.createElement('div');
+                holder.className = 'adm-filepreview';
+                var thumb = doc.createElement('span');
+                thumb.className = 'adm-filepreview__thumb';
+                var img = doc.createElement('img');
+                img.alt = '';
+                try {
+                    objectUrl = URL.createObjectURL(file);
+                    img.src = objectUrl;
+                } catch (e) { /* ignore */ }
+                thumb.appendChild(img);
+
+                var meta = doc.createElement('span');
+                meta.className = 'adm-filepreview__meta';
+                var name = doc.createElement('strong');
+                name.textContent = file.name;
+                var info = doc.createElement('small');
+                info.textContent = 'حجم اصلی: ' + humanSize(file.size) + ' · هنگام ذخیره خودکار فشرده می‌شود';
+                meta.appendChild(name);
+                meta.appendChild(info);
+
+                var badge = doc.createElement('span');
+                badge.className = 'adm-filepreview__badge';
+                badge.textContent = 'بهینه‌سازی خودکار';
+
+                holder.appendChild(thumb);
+                holder.appendChild(meta);
+                holder.appendChild(badge);
+
+                var anchor = input.closest ? input.closest('.flex-container') || input : input;
+                if (anchor.parentNode) anchor.parentNode.insertBefore(holder, anchor.nextSibling);
+            });
+        });
+    }
+
+    /* ── pointer-tracked sheen on glass cards (fine pointers only) ─────────── */
+    function initSheen() {
+        if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        var selector = '.panel, fieldset.module, .inline-related, .module-card, .login-card, .adm-stats, #changelist-filter details, .kpi';
+        var frame = 0;
+        var lastEvent = null;
+
+        doc.addEventListener('pointermove', function (event) {
+            lastEvent = event;
+            if (frame) return;
+            frame = window.requestAnimationFrame(function () {
+                frame = 0;
+                var ev = lastEvent;
+                if (!ev) return;
+                var card = ev.target && ev.target.closest ? ev.target.closest(selector) : null;
+                if (!card) return;
+                var rect = card.getBoundingClientRect();
+                card.style.setProperty('--adm-mx', Math.round(ev.clientX - rect.left) + 'px');
+                card.style.setProperty('--adm-my', Math.round(ev.clientY - rect.top) + 'px');
+            });
+        }, { passive: true });
     }
 
     function boot() {
@@ -319,7 +510,11 @@
         initScrollState();
         initActionFeedback();
         initActiveNav();
-        doc.addEventListener('formset:added', function () { initTableLabels(); });
+        initBottomNav();
+        initSubmitFlag();
+        initFilePreviews();
+        initSheen();
+        doc.addEventListener('formset:added', function () { initTableLabels(); initFilePreviews(); });
     }
 
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot);

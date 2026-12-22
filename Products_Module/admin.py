@@ -10,6 +10,7 @@ from .models import Category, Brand, Product, ProductImage, ProductColor, Produc
 from Core_Module.utils import gregorian_to_jalali, gregorian_to_jalali_long
 from Core_Module.admin_widgets import JalaliDateWidget, JalaliDateTimeWidget
 from Core_Module.admin_filters import DateRangeFilter, StockLevelFilter, PriceRangeFilter
+from Core_Module.admin_mixins import ImageOptimizationFeedbackMixin
 
 
 def to_persian_date_admin(value):
@@ -34,7 +35,7 @@ class ProductSizeInline(admin.TabularInline):
 
 
 @admin.register(Category)
-class CategoryAdmin(admin.ModelAdmin):
+class CategoryAdmin(ImageOptimizationFeedbackMixin, admin.ModelAdmin):
     # Use Jalali date widgets
     formfield_overrides = {
         models.DateTimeField: {'widget': JalaliDateTimeWidget},
@@ -63,7 +64,7 @@ class CategoryAdmin(admin.ModelAdmin):
 
 
 @admin.register(Brand)
-class BrandAdmin(admin.ModelAdmin):
+class BrandAdmin(ImageOptimizationFeedbackMixin, admin.ModelAdmin):
     # Use Jalali date widgets
     formfield_overrides = {
         models.DateTimeField: {'widget': JalaliDateTimeWidget},
@@ -82,7 +83,7 @@ class BrandAdmin(admin.ModelAdmin):
 
 
 @admin.register(Product)
-class ProductAdmin(admin.ModelAdmin):
+class ProductAdmin(ImageOptimizationFeedbackMixin, admin.ModelAdmin):
     formfield_overrides = {
         models.DateTimeField: {'widget': JalaliDateTimeWidget},
         models.DateField: {'widget': JalaliDateWidget},
@@ -171,7 +172,7 @@ class ProductAdmin(admin.ModelAdmin):
 
 
 @admin.register(ProductImage)
-class ProductImageAdmin(admin.ModelAdmin):
+class ProductImageAdmin(ImageOptimizationFeedbackMixin, admin.ModelAdmin):
     # Use Jalali date widgets
     formfield_overrides = {
         models.DateTimeField: {'widget': JalaliDateTimeWidget},

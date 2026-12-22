@@ -37,7 +37,7 @@ class Command(BaseCommand):
                 continue
 
             before = path.stat().st_size
-            optimized = optimize_image_bytes(path.read_bytes())
+            optimized = optimize_image_bytes(path.read_bytes(), keep_format=True)
             if optimized is None:
                 continue
 

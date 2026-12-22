@@ -9,9 +9,14 @@
     // paint the saved theme before first paint (no flash)
     try {
         var saved = localStorage.getItem('ario-admin-theme');
+        var dark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (saved === 'dark' || saved === 'light') {
             document.documentElement.setAttribute('data-theme', saved);
         }
+        var mt = document.createElement('meta');
+        mt.setAttribute('name', 'theme-color');
+        mt.setAttribute('content', dark ? '#140913' : '#F3E7DC');
+        document.head.appendChild(mt);
     } catch (e) {}
 </script>
 
@@ -22,12 +27,13 @@
 {% block extrahead %}{% endblock %}
 
 {% block responsive %}
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <link rel="stylesheet" href="{% static "admin/css/responsive.css" %}">
 {% if LANGUAGE_BIDI %}<link rel="stylesheet" href="{% static "admin/css/responsive_rtl.css" %}">{% endif %}
 {% endblock %}
 
-<link rel="stylesheet" href="{% static "admin/css/ario-admin.css" %}?v=2026-11-05a">
+<link rel="stylesheet" href="{% static "admin/css/ario-admin.css" %}?v=2026-12-22c">
+<link rel="stylesheet" href="{% static "admin/css/ario-admin-glass.css" %}?v=2026-12-22c">
 {% block blockbots %}<meta name="robots" content="NONE,NOARCHIVE">{% endblock %}
 </head>
 
@@ -318,6 +324,35 @@
             {% endcomment %}
             {% block footer %}{% endblock %}
         </main>
+
+        {% if not is_popup and has_permission %}
+        {% url 'admin:Cart_Module_order_changelist' as adm_orders_url %}
+        {% url 'admin:Products_Module_product_changelist' as adm_products_url %}
+        {% url 'admin:Products_Module_productreview_changelist' as adm_reviews_url %}
+        <nav class="adm-bnav" id="adm-bnav" aria-label="دسترسی سریع">
+            <span class="adm-bnav__ink" aria-hidden="true"></span>
+            <a class="adm-bnav__item{% if request.path == '/' or request.path == '/admin/' %} is-active{% endif %}" href="{% url 'admin:index' %}">
+                <span class="adm-bnav__icon"><svg aria-hidden="true"><use href="#i-dashboard"/></svg></span>
+                <span class="adm-bnav__label">داشبورد</span>
+            </a>
+            <a class="adm-bnav__item{% if adm_orders_url in request.path %} is-active{% endif %}" href="{{ adm_orders_url }}">
+                <span class="adm-bnav__icon"><svg aria-hidden="true"><use href="#i-receipt"/></svg></span>
+                <span class="adm-bnav__label">سفارش‌ها</span>
+            </a>
+            <a class="adm-bnav__item{% if adm_products_url in request.path %} is-active{% endif %}" href="{{ adm_products_url }}">
+                <span class="adm-bnav__icon"><svg aria-hidden="true"><use href="#i-box"/></svg></span>
+                <span class="adm-bnav__label">محصولات</span>
+            </a>
+            <a class="adm-bnav__item{% if adm_reviews_url in request.path %} is-active{% endif %}" href="{{ adm_reviews_url }}">
+                <span class="adm-bnav__icon"><svg aria-hidden="true"><use href="#i-star"/></svg></span>
+                <span class="adm-bnav__label">نظرات</span>
+            </a>
+            <button class="adm-bnav__item adm-bnav__item--menu" type="button" id="adm-bnav-menu" aria-label="باز کردن منوی کامل" aria-controls="adm-rail">
+                <span class="adm-bnav__icon"><svg aria-hidden="true"><use href="#i-menu-alt"/></svg></span>
+                <span class="adm-bnav__label">منو</span>
+            </button>
+        </nav>
+        {% endif %}
     </div>
 </div>
 
@@ -357,7 +392,7 @@
     </div>
 </div>
 
-<script src="{% static 'admin/js/ario-admin.js' %}?v=2026-11-05a" defer></script>
+<script src="{% static 'admin/js/ario-admin.js' %}?v=2026-12-22c" defer></script>
 {% block extrabody %}{% endblock %}
 </body>
 </html>

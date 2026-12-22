@@ -1,13 +1,14 @@
 from django.contrib import admin
 from django.utils.html import format_html
 from .models import AboutPage, Brand, TeamMember, Testimonial
+from Core_Module.admin_mixins import ImageOptimizationFeedbackMixin
 
 
 # ─────────────────────────────────────────────
 # صفحه درباره ما (Singleton)
 # ─────────────────────────────────────────────
 @admin.register(AboutPage)
-class AboutPageAdmin(admin.ModelAdmin):
+class AboutPageAdmin(ImageOptimizationFeedbackMixin, admin.ModelAdmin):
     # نمایش فیلدها به صورت گروه‌بندی شده
     fieldsets = (
         ('── بخش دید ما ──', {
@@ -54,7 +55,7 @@ class AboutPageAdmin(admin.ModelAdmin):
 # برندها
 # ─────────────────────────────────────────────
 @admin.register(Brand)
-class BrandAdmin(admin.ModelAdmin):
+class BrandAdmin(ImageOptimizationFeedbackMixin, admin.ModelAdmin):
     list_display = ('name', 'logo_preview', 'order', 'is_active')
     list_editable = ('order', 'is_active')
     list_filter = ('is_active',)
@@ -73,7 +74,7 @@ class BrandAdmin(admin.ModelAdmin):
 # اعضای تیم
 # ─────────────────────────────────────────────
 @admin.register(TeamMember)
-class TeamMemberAdmin(admin.ModelAdmin):
+class TeamMemberAdmin(ImageOptimizationFeedbackMixin, admin.ModelAdmin):
     list_display = ('name', 'position', 'photo_preview', 'order', 'is_active')
     list_editable = ('order', 'is_active')
     list_filter = ('is_active',)
@@ -105,7 +106,7 @@ class TeamMemberAdmin(admin.ModelAdmin):
 # نظرات مشتریان
 # ─────────────────────────────────────────────
 @admin.register(Testimonial)
-class TestimonialAdmin(admin.ModelAdmin):
+class TestimonialAdmin(ImageOptimizationFeedbackMixin, admin.ModelAdmin):
     list_display = ('customer_name', 'customer_role', 'photo_preview', 'order', 'is_active', 'created_at')
     list_editable = ('order', 'is_active')
     list_filter = ('is_active',)
