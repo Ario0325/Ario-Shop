@@ -314,7 +314,13 @@
     function initScrollState() {
         var topbar = $('.adm-topbar');
         if (!topbar) return;
-        var update = function () { topbar.classList.toggle('is-scrolled', window.scrollY > 6); };
+        var last = null;
+        var update = function () {
+            var scrolled = window.scrollY > 6;
+            if (scrolled === last) return;
+            last = scrolled;
+            topbar.classList.toggle('is-scrolled', scrolled);
+        };
         update();
         window.addEventListener('scroll', update, { passive: true });
     }
@@ -476,30 +482,6 @@
         });
     }
 
-    /* ── pointer-tracked sheen on glass cards (fine pointers only) ─────────── */
-    function initSheen() {
-        if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        var selector = '.panel, fieldset.module, .inline-related, .module-card, .login-card, .adm-stats, #changelist-filter details, .kpi';
-        var frame = 0;
-        var lastEvent = null;
-
-        doc.addEventListener('pointermove', function (event) {
-            lastEvent = event;
-            if (frame) return;
-            frame = window.requestAnimationFrame(function () {
-                frame = 0;
-                var ev = lastEvent;
-                if (!ev) return;
-                var card = ev.target && ev.target.closest ? ev.target.closest(selector) : null;
-                if (!card) return;
-                var rect = card.getBoundingClientRect();
-                card.style.setProperty('--adm-mx', Math.round(ev.clientX - rect.left) + 'px');
-                card.style.setProperty('--adm-my', Math.round(ev.clientY - rect.top) + 'px');
-            });
-        }, { passive: true });
-    }
-
     function boot() {
         initTheme();
         initDrawer();
@@ -513,7 +495,6 @@
         initBottomNav();
         initSubmitFlag();
         initFilePreviews();
-        initSheen();
         doc.addEventListener('formset:added', function () { initTableLabels(); initFilePreviews(); });
     }
 

@@ -50,10 +50,15 @@
     --glass-edge-2:      rgba(255, 255, 255, .10);
     --glass-edge-3:      rgba(255, 255, 255, .55);
     --glass-hi:          inset 0 1px 0 rgba(255, 255, 255, .85), inset 0 -1px 0 rgba(62, 27, 46, .06);
-    --glass-shadow:      0 1px 1px rgba(62, 27, 46, .04), 0 12px 32px -14px rgba(62, 27, 46, .22), 0 2px 8px rgba(62, 27, 46, .05);
-    --glass-shadow-lg:   0 24px 64px -22px rgba(46, 18, 34, .40), 0 6px 18px rgba(46, 18, 34, .10);
-    --glass-blur:        18px;
-    --glass-blur-chrome: 28px;
+    --glass-shadow:      0 1px 1px rgba(62, 27, 46, .04), 0 8px 18px -14px rgba(62, 27, 46, .26), 0 1px 4px rgba(62, 27, 46, .05);
+    --glass-shadow-lg:   0 16px 40px -20px rgba(46, 18, 34, .42), 0 4px 12px rgba(46, 18, 34, .10);
+    --glass-blur:        14px;
+    --glass-blur-chrome: 20px;
+    --glass-fill-top:    rgba(255, 255, 255, .60);
+    --glass-fill-low:    rgba(252, 246, 240, .34);
+    --glass-fill-strong-top: rgba(255, 255, 255, .82);
+    --glass-fill-strong-low: rgba(255, 250, 245, .58);
+    --glass-streak:      rgba(255, 255, 255, .46);
     --glass-sat:         165%;
     --glass-input:       rgba(255, 255, 255, .52);
     --glass-input-focus: rgba(255, 255, 255, .78);
@@ -100,8 +105,13 @@ html[data-theme="dark"] {
     --glass-edge-2:      rgba(255, 255, 255, .04);
     --glass-edge-3:      rgba(255, 255, 255, .16);
     --glass-hi:          inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(0, 0, 0, .30);
-    --glass-shadow:      0 1px 1px rgba(0, 0, 0, .22), 0 14px 36px -16px rgba(0, 0, 0, .58), 0 2px 10px rgba(0, 0, 0, .26);
-    --glass-shadow-lg:   0 28px 72px -24px rgba(0, 0, 0, .78), 0 8px 22px rgba(0, 0, 0, .36);
+    --glass-shadow:      0 1px 1px rgba(0, 0, 0, .22), 0 10px 22px -16px rgba(0, 0, 0, .58), 0 2px 8px rgba(0, 0, 0, .26);
+    --glass-shadow-lg:   0 20px 48px -22px rgba(0, 0, 0, .78), 0 6px 16px rgba(0, 0, 0, .36);
+    --glass-fill-top:    rgba(68, 40, 58, .54);
+    --glass-fill-low:    rgba(36, 18, 30, .40);
+    --glass-fill-strong-top: rgba(58, 32, 48, .80);
+    --glass-fill-strong-low: rgba(34, 16, 28, .68);
+    --glass-streak:      rgba(255, 255, 255, .10);
     --glass-input:       rgba(255, 255, 255, .06);
     --glass-input-focus: rgba(255, 255, 255, .11);
     --glass-sheen:       rgba(255, 255, 255, .10);
@@ -131,12 +141,12 @@ body.adm::before {
     z-index: -1;
     pointer-events: none;
     background:
-        radial-gradient(46% 52% at 86% 6%, rgba(236, 170, 120, .55), transparent 68%),
-        radial-gradient(42% 48% at 6% 10%, rgba(196, 128, 158, .42), transparent 70%),
-        radial-gradient(48% 54% at 78% 96%, rgba(112, 158, 196, .32), transparent 70%),
-        radial-gradient(38% 46% at 10% 90%, rgba(110, 176, 152, .28), transparent 72%),
-        radial-gradient(60% 60% at 50% 50%, rgba(255, 240, 226, .50), transparent 75%),
-        linear-gradient(165deg, #F8EFE6 0%, #F1E2D5 48%, #EBD9CC 100%);
+        radial-gradient(44% 50% at 88% 6%, rgba(242, 162, 106, .66), transparent 66%),
+        radial-gradient(42% 46% at 6% 10%, rgba(204, 122, 160, .56), transparent 68%),
+        radial-gradient(48% 52% at 84% 94%, rgba(98, 152, 208, .50), transparent 68%),
+        radial-gradient(40% 46% at 10% 90%, rgba(88, 178, 148, .46), transparent 70%),
+        radial-gradient(40% 44% at 52% 50%, rgba(255, 208, 168, .46), transparent 72%),
+        linear-gradient(165deg, #F9EFE5 0%, #F2E2D4 48%, #EAD7C9 100%);
 }
 
 html[data-theme="dark"] body.adm::before {
@@ -155,8 +165,7 @@ body.adm::after {
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    opacity: .05;
-    mix-blend-mode: soft-light;
+    opacity: .045;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
@@ -173,7 +182,6 @@ body.adm::after {
     top: -24vmax;
     left: -16vmax;
     background: radial-gradient(closest-side, rgba(236, 170, 120, .44), rgba(236, 170, 120, 0) 72%);
-    animation: admDriftA 28s ease-in-out infinite alternate;
 }
 
 .adm-app::after {
@@ -184,7 +192,6 @@ body.adm::after {
     left: auto;
     right: -14vmax;
     background: radial-gradient(closest-side, rgba(176, 112, 138, .36), rgba(176, 112, 138, 0) 72%);
-    animation: admDriftB 34s ease-in-out infinite alternate;
 }
 
 html[data-theme="dark"] .adm-app::before {
@@ -192,15 +199,6 @@ html[data-theme="dark"] .adm-app::before {
 }
 html[data-theme="dark"] .adm-app::after {
     background: radial-gradient(closest-side, rgba(160, 84, 160, .26), rgba(160, 84, 160, 0) 72%);
-}
-
-@keyframes admDriftA {
-    from { transform: translate3d(0, 0, 0) scale(1); }
-    to   { transform: translate3d(7vw, 6vh, 0) scale(1.12); }
-}
-@keyframes admDriftB {
-    from { transform: translate3d(0, 0, 0) scale(1.06); }
-    to   { transform: translate3d(-7vw, -5vh, 0) scale(.94); }
 }
 
 /* ── 3. shared glass primitives ─────────────────────────────────────────── */
@@ -242,7 +240,8 @@ fieldset.module::before,
     pointer-events: none;
 }
 
-/* pointer-tracked sheen — sits between the glass fill and the content */
+/* cards only need a positioning context for the rim; the specular streak is
+   painted into their background (no per-frame sheen layer, no extra stacking) */
 .panel,
 fieldset.module,
 .inline-related,
@@ -251,41 +250,6 @@ fieldset.module,
 .adm-stats,
 #changelist-filter details {
     position: relative;
-    isolation: isolate;
-}
-
-.panel::after,
-fieldset.module::after,
-.inline-related::after,
-.module-card::after,
-.login-card::after,
-.adm-stats::after,
-#changelist-filter details::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    background: radial-gradient(
-        340px circle at var(--adm-mx, 50%) var(--adm-my, -20%),
-        var(--glass-sheen),
-        transparent 64%
-    );
-    opacity: 0;
-    transition: opacity .35s var(--ease);
-}
-
-@media (hover: hover) and (pointer: fine) {
-    .panel:hover::after,
-    fieldset.module:hover::after,
-    .inline-related:hover::after,
-    .module-card:hover::after,
-    .login-card:hover::after,
-    .adm-stats:hover::after,
-    #changelist-filter details:hover::after {
-        opacity: 1;
-    }
 }
 
 /* ── 4. shell & rail ────────────────────────────────────────────────────── */
@@ -356,15 +320,16 @@ fieldset.module::after,
     position: sticky;
     z-index: 40;
     border-radius: 20px;
-    background: var(--glass-fill-strong);
+    background:
+        radial-gradient(70% 160% at 8% 0%, var(--glass-streak) 0%, rgba(255, 255, 255, 0) 58%),
+        linear-gradient(165deg, var(--glass-fill-strong-top), var(--glass-fill-strong-low));
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-shadow), var(--glass-hi);
     -webkit-backdrop-filter: blur(var(--glass-blur-chrome)) saturate(170%);
     backdrop-filter: blur(var(--glass-blur-chrome)) saturate(170%);
-    transition: box-shadow .25s var(--ease), background .25s var(--ease);
+    transition: box-shadow .25s var(--ease);
 }
 .adm-topbar.is-scrolled {
-    background: var(--glass-fill-strong);
     box-shadow: var(--glass-shadow-lg), var(--glass-hi);
 }
 
@@ -374,9 +339,7 @@ fieldset.module::after,
     background: var(--glass-fill-2);
     border: 1px solid var(--glass-border-soft);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .30), 0 4px 12px -8px rgba(46, 18, 34, .22);
-    -webkit-backdrop-filter: blur(10px) saturate(150%);
-    backdrop-filter: blur(10px) saturate(150%);
-    transition: background .18s var(--ease), border-color .18s var(--ease), transform .18s var(--ease), box-shadow .18s var(--ease);
+transition: background .18s var(--ease), border-color .18s var(--ease), transform .18s var(--ease), box-shadow .18s var(--ease);
 }
 .adm-search-trigger:hover,
 .adm-iconbtn:hover,
@@ -432,8 +395,8 @@ fieldset.module::after,
     border: 1px solid var(--glass-border);
     border-radius: 26px;
     box-shadow: var(--glass-shadow-lg), var(--glass-hi);
-    -webkit-backdrop-filter: blur(36px) saturate(180%);
-    backdrop-filter: blur(36px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
     isolation: isolate;
 }
 .adm-palette__search { border-bottom-color: var(--glass-line); }
@@ -485,9 +448,7 @@ ul.object-tools li { float: none !important; display: inline-flex; }
     background: var(--glass-fill-strong);
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-shadow), var(--glass-hi);
-    -webkit-backdrop-filter: blur(12px) saturate(150%);
-    backdrop-filter: blur(12px) saturate(150%);
-    transition: transform .18s var(--ease), box-shadow .18s var(--ease), background .18s var(--ease), border-color .18s var(--ease);
+transition: transform .18s var(--ease), box-shadow .18s var(--ease), background .18s var(--ease), border-color .18s var(--ease);
 }
 .object-tools a:hover {
     background: var(--glass-fill-strong);
@@ -517,9 +478,7 @@ input[type="button"],
     background: var(--glass-fill-strong) !important;
     border: 1px solid var(--glass-border) !important;
     box-shadow: var(--glass-shadow), var(--glass-hi) !important;
-    -webkit-backdrop-filter: blur(12px) saturate(150%);
-    backdrop-filter: blur(12px) saturate(150%);
-    transition: transform .18s var(--ease), box-shadow .18s var(--ease), background .18s var(--ease), border-color .18s var(--ease);
+transition: transform .18s var(--ease), box-shadow .18s var(--ease), background .18s var(--ease), border-color .18s var(--ease);
 }
 .button:hover,
 input[type="submit"]:hover,
@@ -567,8 +526,6 @@ html[data-theme="dark"] .submit-row input.default:hover {
     border: 1px solid var(--glass-border);
     border-radius: var(--r-pill);
     box-shadow: var(--glass-shadow), var(--glass-hi);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
 }
 #toolbar input[type="submit"] {
     background: var(--glass-fill-2) !important;
@@ -588,8 +545,6 @@ html[data-theme="dark"] .submit-row input.default:hover {
     border: 1px solid var(--glass-border);
     border-radius: 18px;
     box-shadow: var(--glass-shadow), var(--glass-hi);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
 }
 #changelist .actions select {
     background-color: var(--glass-input) !important;
@@ -600,8 +555,6 @@ html[data-theme="dark"] .submit-row input.default:hover {
     background: var(--glass-fill-strong) !important;
     border-color: var(--glass-border) !important;
     box-shadow: none !important;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
 }
 
 .results {
@@ -609,15 +562,16 @@ html[data-theme="dark"] .submit-row input.default:hover {
     border: 1px solid var(--glass-border);
     border-radius: 24px;
     box-shadow: var(--glass-shadow), var(--glass-hi);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+
+    background: radial-gradient(120% 90% at 6% 0%, var(--glass-streak) 0%, rgba(255, 255, 255, 0) 50%), linear-gradient(165deg, var(--glass-fill-top), var(--glass-fill-low));
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    box-shadow: var(--glass-shadow), var(--glass-hi);
 }
 
 #result_list thead th {
     background: var(--glass-head) !important;
     border-bottom: 1px solid var(--glass-line-strong) !important;
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
 }
 #result_list tbody td,
 #result_list tbody th {
@@ -643,8 +597,6 @@ p.paginator .this-page {
     border: 1px solid var(--glass-border-soft);
     border-radius: 12px;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .30);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
 }
 p.paginator a:hover { background: var(--brass-soft); }
 p.paginator .this-page {
@@ -657,8 +609,6 @@ p.paginator .this-page {
 #changelist .toplinks a {
     background: var(--glass-fill-strong);
     border: 1px solid var(--glass-border-soft);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
 }
 #changelist .toplinks li.active a {
     color: var(--glass-dark-ink) !important;
@@ -672,8 +622,11 @@ p.paginator .this-page {
     border: 1px solid var(--glass-border);
     border-radius: 18px;
     box-shadow: var(--glass-shadow), var(--glass-hi);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+
+    background: radial-gradient(120% 90% at 6% 0%, var(--glass-streak) 0%, rgba(255, 255, 255, 0) 50%), linear-gradient(165deg, var(--glass-fill-top), var(--glass-fill-low));
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    box-shadow: var(--glass-shadow), var(--glass-hi);
 }
 #changelist-filter h3,
 #changelist-filter details summary { border-bottom-color: var(--glass-line); }
@@ -691,8 +644,11 @@ fieldset.module {
     border: 1px solid var(--glass-border) !important;
     border-radius: 24px !important;
     box-shadow: var(--glass-shadow), var(--glass-hi);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+
+    background: radial-gradient(120% 90% at 6% 0%, var(--glass-streak) 0%, rgba(255, 255, 255, 0) 50%), linear-gradient(165deg, var(--glass-fill-top), var(--glass-fill-low)) !important;
+    border: 1px solid var(--glass-border) !important;
+    border-radius: 24px !important;
+    box-shadow: var(--glass-shadow), var(--glass-hi);
 }
 fieldset.module h2,
 .module caption {
@@ -717,9 +673,7 @@ input[type="time"], input[type="datetime-local"], select, textarea,
     border: 1px solid var(--glass-line-strong) !important;
     border-radius: 13px !important;
     box-shadow: inset 0 1px 2px rgba(62, 27, 46, .07), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    transition: border-color .18s var(--ease), box-shadow .18s var(--ease), background .18s var(--ease);
+transition: border-color .18s var(--ease), box-shadow .18s var(--ease), background .18s var(--ease);
 }
 textarea { border-radius: 14px !important; }
 select {
@@ -830,8 +784,6 @@ input[type="file"]::file-selector-button:active { transform: scale(.97); }
 /* errors & notes */
 .errornote {
     background: var(--err-soft) !important;
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
 }
 .errorlist li { border-radius: 10px; }
 
@@ -841,8 +793,11 @@ input[type="file"]::file-selector-button:active { transform: scale(.97); }
     border: 1px solid var(--glass-border) !important;
     border-radius: 22px !important;
     box-shadow: var(--glass-shadow), var(--glass-hi);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+
+    background: radial-gradient(120% 90% at 6% 0%, var(--glass-streak) 0%, rgba(255, 255, 255, 0) 50%), linear-gradient(165deg, var(--glass-fill-top), var(--glass-fill-low)) !important;
+    border: 1px solid var(--glass-border) !important;
+    border-radius: 22px !important;
+    box-shadow: var(--glass-shadow), var(--glass-hi);
 }
 .inline-related h3,
 .inline-related h2 {
@@ -884,18 +839,18 @@ input[type="file"]::file-selector-button:active { transform: scale(.97); }
 /* ── 12. submit row ─────────────────────────────────────────────────────── */
 .submit-row {
     padding: 12px 14px !important;
-    background: var(--glass-fill-strong) !important;
+    background:
+        linear-gradient(135deg, var(--glass-streak) 0%, rgba(255, 255, 255, 0) 30%),
+        linear-gradient(165deg, var(--glass-fill-strong-top), var(--glass-fill-strong-low)) !important;
     border: 1px solid var(--glass-border) !important;
     border-radius: 22px !important;
     box-shadow: var(--glass-shadow-lg), var(--glass-hi) !important;
-    -webkit-backdrop-filter: blur(var(--glass-blur-chrome)) saturate(180%);
-    backdrop-filter: blur(var(--glass-blur-chrome)) saturate(180%);
+    -webkit-backdrop-filter: blur(14px) saturate(170%);
+    backdrop-filter: blur(14px) saturate(170%);
 }
 .submit-row input,
 .submit-row a,
 .submit-row button {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
 }
 
 /* ── 13. messages ───────────────────────────────────────────────────────── */
@@ -905,8 +860,6 @@ input[type="file"]::file-selector-button:active { transform: scale(.97); }
     border-inline-start: 3px solid var(--ok) !important;
     border-radius: 16px !important;
     box-shadow: var(--glass-shadow), var(--glass-hi);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
 }
 
 /* ── 14. dashboard ──────────────────────────────────────────────────────── */
@@ -915,8 +868,6 @@ input[type="file"]::file-selector-button:active { transform: scale(.97); }
     background: var(--glass-fill-strong);
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-shadow), var(--glass-hi);
-    -webkit-backdrop-filter: blur(14px) saturate(160%);
-    backdrop-filter: blur(14px) saturate(160%);
 }
 .dash-range__btn { min-height: 34px; }
 .dash-range__btn.is-active {
@@ -931,9 +882,14 @@ input[type="file"]::file-selector-button:active { transform: scale(.97); }
     border: 1px solid var(--glass-border);
     border-radius: 24px;
     box-shadow: var(--glass-shadow), var(--glass-hi);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-    transition: transform .3s var(--ease-out), box-shadow .3s var(--ease-out), border-color .3s var(--ease-out);
+transition: transform .3s var(--ease-out), box-shadow .3s var(--ease-out), border-color .3s var(--ease-out);
+
+    padding: 18px 18px 15px;
+    background: radial-gradient(120% 90% at 6% 0%, var(--glass-streak) 0%, rgba(255, 255, 255, 0) 50%), linear-gradient(165deg, var(--glass-fill-top), var(--glass-fill-low));
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    box-shadow: var(--glass-shadow), var(--glass-hi);
+transition: transform .3s var(--ease-out), box-shadow .3s var(--ease-out), border-color .3s var(--ease-out);
 }
 .kpi::after {
     content: "";
@@ -968,9 +924,13 @@ input[type="file"]::file-selector-button:active { transform: scale(.97); }
     border: 1px solid var(--glass-border);
     border-radius: 24px;
     box-shadow: var(--glass-shadow), var(--glass-hi);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-    transition: box-shadow .3s var(--ease-out), border-color .3s var(--ease-out);
+transition: box-shadow .3s var(--ease-out), border-color .3s var(--ease-out);
+
+    background: radial-gradient(120% 90% at 6% 0%, var(--glass-streak) 0%, rgba(255, 255, 255, 0) 50%), linear-gradient(165deg, var(--glass-fill-top), var(--glass-fill-low));
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    box-shadow: var(--glass-shadow), var(--glass-hi);
+transition: box-shadow .3s var(--ease-out), border-color .3s var(--ease-out);
 }
 .panel:hover {
     box-shadow: var(--glass-shadow-lg), var(--glass-hi);
@@ -1073,8 +1033,23 @@ body.adm.login .adm-canvas {
 .login-brand__blob {
     position: absolute;
     border-radius: 50%;
-    filter: url(#adm-liquid);
+    /* static blur is rasterised once; the transform keyframes then run on the
+       compositor. (An animated SVG displacement filter re-ran every frame.) */
+    filter: blur(22px);
     opacity: .92;
+}
+/* static refraction sheet: SVG turbulence displacement applied to a still
+   layer — painted once, gives the rippled liquid-glass look for free */
+.login-brand__caustic {
+    position: absolute;
+    inset: -12%;
+    background:
+        radial-gradient(30% 34% at 72% 22%, rgba(255, 226, 190, .55), transparent 70%),
+        radial-gradient(34% 38% at 24% 74%, rgba(232, 150, 196, .42), transparent 72%),
+        radial-gradient(26% 30% at 52% 52%, rgba(140, 200, 228, .34), transparent 72%);
+    filter: url(#adm-liquid);
+    opacity: .55;
+    pointer-events: none;
 }
 .login-brand__blob--1 {
     width: 46%;
@@ -1163,12 +1138,14 @@ body.adm.login .adm-canvas {
     width: 100%;
     max-width: 420px;
     padding: clamp(24px, 3.2vw, 40px);
-    background: var(--glass-fill-strong);
+    background:
+        radial-gradient(120% 90% at 8% 0%, var(--glass-streak) 0%, rgba(255, 255, 255, 0) 52%),
+        linear-gradient(165deg, var(--glass-fill-strong-top), var(--glass-fill-strong-low));
     border: 1px solid var(--glass-border);
     border-radius: 30px;
     box-shadow: var(--glass-shadow-lg), var(--glass-hi);
-    -webkit-backdrop-filter: blur(36px) saturate(175%);
-    backdrop-filter: blur(36px) saturate(175%);
+    -webkit-backdrop-filter: blur(24px) saturate(175%);
+    backdrop-filter: blur(24px) saturate(175%);
 }
 .login-card__head h1 { font-size: 1.35rem; }
 .login-card__head p { font-size: 12px; }
@@ -1249,8 +1226,16 @@ html[data-theme="dark"] .login-card .submit-row input:hover {
         transform: translateX(calc(100% + 28px));
         transition: transform .38s var(--ease-spring);
         z-index: 60;
+        /* closed drawer: solid fill, no frost layer sitting off-canvas */
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        background: linear-gradient(165deg, #2E1626 0%, #1B0D17 100%);
     }
-    body.adm-nav-open .adm-rail { transform: translateX(0); }
+    body.adm-nav-open .adm-rail {
+        transform: translateX(0);
+        -webkit-backdrop-filter: blur(18px) saturate(160%);
+        backdrop-filter: blur(18px) saturate(160%);
+    }
 
     .adm-scrim {
         background: rgba(18, 8, 14, .45);
@@ -1281,12 +1266,12 @@ html[data-theme="dark"] .login-card .submit-row input:hover {
         font-size: 12.5px;
         font-weight: 600;
         color: var(--ink);
-        background: var(--glass-fill-strong);
+        background:
+            linear-gradient(135deg, var(--glass-streak) 0%, rgba(255, 255, 255, 0) 34%),
+            linear-gradient(165deg, var(--glass-fill-strong-top), var(--glass-fill-strong-low));
         border: 1px solid var(--glass-border);
         border-radius: 999px;
         box-shadow: var(--glass-shadow), var(--glass-hi);
-        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-        backdrop-filter: blur(var(--glass-blur)) saturate(160%);
         touch-action: manipulation;
         cursor: pointer;
     }
@@ -1324,8 +1309,8 @@ html[data-theme="dark"] .login-card .submit-row input:hover {
         border: 1px solid var(--glass-border) !important;
         border-radius: 26px !important;
         box-shadow: var(--glass-shadow-lg), var(--glass-hi) !important;
-        -webkit-backdrop-filter: blur(30px) saturate(170%);
-        backdrop-filter: blur(30px) saturate(170%);
+        -webkit-backdrop-filter: blur(22px) saturate(170%);
+        backdrop-filter: blur(22px) saturate(170%);
         animation: admSheetIn .3s var(--ease-spring);
     }
     .adm-js #changelist.is-filters-open #changelist-filter h2 { grid-column: 1 / -1; }
@@ -1376,11 +1361,13 @@ html[data-theme="dark"] .login-card .submit-row input:hover {
         height: 66px;
         padding: 6px;
         border-radius: 26px;
-        background: var(--glass-fill-strong);
+        background:
+            radial-gradient(70% 160% at 8% 0%, var(--glass-streak) 0%, rgba(255, 255, 255, 0) 58%),
+            linear-gradient(165deg, var(--glass-fill-strong-top), var(--glass-fill-strong-low));
         border: 1px solid var(--glass-border);
         box-shadow: var(--glass-shadow-lg), var(--glass-hi);
-        -webkit-backdrop-filter: blur(30px) saturate(180%);
-        backdrop-filter: blur(30px) saturate(180%);
+        -webkit-backdrop-filter: blur(18px) saturate(180%);
+        backdrop-filter: blur(18px) saturate(180%);
         isolation: isolate;
     }
     .adm-bnav__ink {
@@ -1456,7 +1443,7 @@ html[data-theme="dark"] .login-card .submit-row input:hover {
 @media (max-width: 860px) {
     .adm-canvas { padding-inline: 8px; }
 
-    .results { background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .results { background: transparent; border: 0; box-shadow: none;}
     #result_list tbody tr {
         background: var(--glass-fill) !important;
         border: 1px solid var(--glass-border) !important;
@@ -1785,9 +1772,7 @@ html[data-theme="dark"] .login-card .submit-row input:hover {
     input[type="number"], input[type="search"], input[type="tel"], input[type="date"],
     input[type="time"], input[type="datetime-local"], select, textarea,
     .vTextField, .vURLField, .vIntegerField, .vBigIntegerField, .vForeignKeyRawIdAdminField {
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
-    }
+}
     .adm-topbar,
     .adm-pop__panel,
     .adm-palette__panel,
@@ -1849,7 +1834,5 @@ html[data-theme="dark"] .login-card .submit-row input:hover {
     .panel, .kpi, .results, fieldset.module, .inline-related, .login-card {
         background: #fff !important;
         box-shadow: none !important;
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
-    }
+}
 }
