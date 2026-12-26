@@ -287,9 +287,37 @@
 
 ---
 
-## ۹. راهنمای استقرار امن روی PythonAnywhere (اقدامات پس از دریافت از گیت‌هاب)
+## ۹. وضعیت استقرار واقعی انجام‌شده و راهنمای استقرار روی PythonAnywhere
 
-برای اعمال تغییرات روی سرور تولید بدون هیچ مشکلی، مراحل زیر به ترتیب انجام شود (این مراحل در همین نشست روی سرور اجرا نشده‌اند؛ فقط گیت‌هاب به‌روز شد):
+### ✅ گزارش استقرار انجام‌شده در تاریخ ۲۶ دسامبر ۲۰۲۶ (از طریق مرورگر کاربر)
+
+استقرار هر دو سرویس روی محیط زنده با موفقیت انجام و سرتاسری تست شد:
+
+1. **PythonAnywhere (`n8ncloudflare0325.pythonanywhere.com`):**
+   - پیش از هر تغییر، بکاپ دیتابیس زنده در `~/db_backup_2026-12-26_pre_e3a38f0.sqlite3` و بکاپ `~/pa_env_backup_2026-12-26` تهیه شد.
+   - `git pull --ff-only` بدون هیچ تداخلی کد را به کامیت `e3a38f0` ارتقا داد (فایل `db.sqlite3` در این کامیت تغییری نداشت و دیتابیس زندهٔ سرور دست‌نخورده باقی ماند).
+   - بستهٔ `redis 8.2.1` از طریق `pip install -r requirements.txt` نصب شد (چون `REDIS_URL` در `pa.env` خالی است، کش همچنان LocMem باقی ماند و هیچ تغییر رفتاری در کش ایجاد نشد).
+   - هر دو مهاجرت جدید (`Products_Module.0005` و `AboutUs_Module.0004`) با `OK` اجرا شدند؛ پیش از اجرا بررسی شد هیچ موجودی منفی (`stock < 0`) در دیتابیس زنده وجود ندارد (`NEG_STOCK: 0`) و پس از اجرا `PRAGMA integrity_check` برابر `ok` و تعداد محصولات `42` تأیید شد.
+   - `collectstatic --noinput` اجرا شد (`7 static files copied, 174 unmodified, 412 post-processed`).
+   - دکمهٔ سبز **Reload n8ncloudflare0325.pythonanywhere.com** در تب Web فشرده و اپلیکیشن ری‌لود شد.
+   - بررسی تولید: همهٔ مسیرهای `/`، `/shop/`، `/Contact_us/`، `/favicon.ico`، `/robots.txt`، `/sitemap.xml`، `/sw.js` و `/manifest.json` کد `200` برمی‌گردانند؛ نسخهٔ استاتیک `?v=2026-12-26g` و `sw.js` با `ario-shop-v26` سرو می‌شوند؛ `ItemList` JSON-LD روی فروشگاه (۱۲ آیتم) و iframe نقشهٔ گوگل امن و lazy روی صفحهٔ تماس به‌صورت زنده تأیید شدند؛ در تست Playwright روی سایت زنده در موبایل و دسکتاپ **۰ خطای کنسول** ثبت شد.
+   - هشدار تنها `check --deploy` روی سرور `security.W008` بود که ناشی از `SECURE_SSL_REDIRECT=False` ست‌شده در `~/pa.env` (از قبل تنظیم‌شده) است؛ این فایل عمداً تغییر داده نشد تا ریسک ریدایرکت حلقه‌ای روی سایت زنده ایجاد نشود. `DJANGO_SECRET_KEY` در `pa.env` نیز ۵۰ کاراکتر تصادفی و قوی است و `SITE_BASE_URL` دقیقاً دامنهٔ اصلی HTTPS تنظیم شده است.
+
+2. **Cloudflare Worker (`ario-shop-proxy.n8ncloudflare0325.workers.dev`):**
+   - کد کامل `n8n/proxy-setup/worker.js` از طریق داشبورد Cloudflare (ویرایشگر کد) جایگزین شد؛ خروجی Preview داخل داشبورد بدون خطا بود و دکمهٔ Deploy اجرا گشت.
+   - نسخهٔ جدید با شناسهٔ **`2cfd34f1` (Active)** روی production فعال شد (حفظ دامنهٔ `workers.dev` و بدون تغییر در bindings).
+   - تست‌های سرتاسری بدون ارسال وب‌هوک ساختگی به n8n:
+     - `GET /` و `GET /health` → `200` با هدرهای جدید `Cache-Control: no-store` و `X-Content-Type-Options: nosniff` و بدون هدر CORS `*`.
+     - `GET /webhook/order-paid` (متد اشتباه) → `405` با JSON تمیز.
+     - `POST` به مسیر غیرمجاز → `404` با JSON تمیز.
+     - ارسال ۱۳۵ کیلوبایت داده با `requests` (دقیقاً همان کلاینت HTTP جنگو) → `413 Payload too large` پیش از ارسال به n8n؛ و عبور `User-Agent` مربوط به `python-requests` از لبهٔ Cloudflare تأیید شد.
+     - از داخل کنسول Bash خود PythonAnywhere ارسال درخواست به `https://ario-shop-proxy.n8ncloudflare0325.workers.dev/health` با کد **`200`** پاسخ داد (`PA_WORKER_HTTP=200`) — ارتباط سرتاسری PythonAnywhere ← Worker ← اینترنت تأیید شد.
+
+---
+
+### مراحل مرجع برای استقرارهای بعدی (راهنمای تکرارپذیر)
+
+برای اعمال تغییرات آینده روی سرور تولید بدون هیچ مشکلی، این مراحل مرجع به ترتیب قابل اجرا هستند:
 
 1. **بکاپ از دیتابیس سرور** پیش از هر مهاجرت (مخصوصاً چون مهاجرت‌های جدید قید `CheckConstraint` و `PROTECT` اضافه می‌کنند؛ اگرچه روی داده‌های سالم تأثری نمی‌گذارند):
    ```bash
