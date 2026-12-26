@@ -6873,4 +6873,97 @@ html { background-color: var(--bg); }
     .ar-product:hover { transition: none !important; transform: none !important; }
 }
 
+/* ==========================================================================
+   L21. Dark-theme card ink contrast & mobile RTL section-head alignment
+   (hotfix 2026-12-26)
+
+   Root causes fixed:
+   - Product cards use --lg-surface-bg (dark glass in dark theme) but their title
+     and price text used --ink / --ink-muted, which are paper-bound dark tokens
+     (#231b1e) -> dark text on dark card (1.0:1 contrast). Use light surface ink.
+   - Mobile .ar-section-head was given align-items: flex-end while flex-direction
+     is column. In RTL column flex the cross axis runs right-to-left, so flex-end
+     aligns children to physical LEFT. Restore flex-start (inline-start = right).
+   - Mobile sticky PLP toolbar forced a light cream background even in dark theme,
+     where its outline filter button uses light champagne text (1.09:1 contrast).
+   ========================================================================== */
+
+[data-theme="dark"] .ar-product {
+    border-color: rgba(255, 245, 235, .20);
+    box-shadow:
+        0 12px 26px -18px rgba(0, 0, 0, .62),
+        inset 0 1px 0 rgba(255, 248, 240, .08) !important;
+    color: var(--text);
+}
+[data-theme="dark"] .ar-product .product-title a {
+    color: #fbf5ee;
+}
+[data-theme="dark"] .ar-product .new-price {
+    color: #f7dfc7;
+}
+[data-theme="dark"] .ar-product .product-title a:hover {
+    color: #ffffff;
+}
+[data-theme="dark"] .ar-product .old-price,
+[data-theme="dark"] .ar-product .out-price {
+    color: #bcada4;
+}
+[data-theme="dark"] .ar-skel-card {
+    border-color: rgba(255, 245, 235, .16);
+}
+
+/* Light silk canvas behind categories header: slightly deeper desc ink (AA). */
+html:not([data-theme="dark"]) .ar-cats-head .ar-section-desc {
+    color: #3d3138;
+}
+
+@media (max-width: 768px) {
+    .ar-section-head {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        text-align: start;
+        gap: 10px;
+    }
+    .ar-section-head .ar-section-head__text {
+        max-width: 100%;
+        text-align: start;
+    }
+    .ar-section-head .ar-eyebrow {
+        justify-content: flex-start;
+    }
+    .ar-section-head > .ar-cluster,
+    .ar-section-head > a.ar-link-more {
+        align-self: flex-start;
+        margin-inline: 0;
+    }
+
+    [data-theme="dark"] .ar-toolbar {
+        border-color: rgba(255, 245, 235, .16) !important;
+        background: linear-gradient(165deg, rgba(43, 35, 41, .97), rgba(32, 26, 31, .97)) !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        box-shadow: 0 14px 28px -20px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 248, 240, .08) !important;
+        color: #fbf5ee;
+    }
+    [data-theme="dark"] .ar-toolbar .ar-btn--outline,
+    [data-theme="dark"] .ar-toolbar__filters .ar-btn {
+        background: rgba(255, 245, 235, .09) !important;
+        border-color: rgba(255, 245, 235, .20) !important;
+        color: #fbf5ee !important;
+    }
+    [data-theme="dark"] .ar-toolbar .ar-sort select {
+        background-color: rgba(255, 245, 235, .08) !important;
+        border-color: rgba(255, 245, 235, .16) !important;
+        color: #fbf5ee !important;
+    }
+    [data-theme="dark"] .ar-toolbar .ar-sort select option {
+        background: #211b1f;
+        color: #fbf5ee;
+    }
+    [data-theme="dark"] .ar-toolbar .ar-sort i {
+        color: #f0d2b4;
+    }
+}
+
 /* PAGE_LAYER_APPEND */

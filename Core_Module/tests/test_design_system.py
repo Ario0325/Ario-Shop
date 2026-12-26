@@ -117,3 +117,34 @@ class PerfInvariantTests(SimpleTestCase):
         core = (CSS_DIR / 'ar-core.css').read_text(encoding='utf-8')
         for source in (core, COMPONENTS, MOTION):
             self.assertIn('prefers-reduced-motion', source)
+
+
+class DarkContrastAndRtlHotfixTests(SimpleTestCase):
+    """Guard the L21 dark-card ink and RTL mobile heading alignment fixes."""
+
+    def setUp(self):
+        self.glass = (CSS_DIR / 'ar-glass.css').read_text(encoding='utf-8')
+        self.assertIn('L21. Dark-theme card ink contrast', self.glass)
+        self.hotfix = self.glass[self.glass.index('L21. Dark-theme card ink contrast'):]
+
+    def test_dark_product_text_uses_light_tokens_not_paper_ink(self):
+        for selector in ('.product-title a', '.new-price'):
+            body = _block_after(self.hotfix, f'[data-theme="dark"] .ar-product {selector}')
+            self.assertNotIn('var(--ink)', body)
+            self.assertIn('#f', body.lower())
+        old_body = _block_after(self.hotfix, '[data-theme="dark"] .ar-product .old-price')
+        self.assertIn('#bcada4', old_body)
+
+    def test_l21_overrides_mobile_flex_end_on_section_head(self):
+        last_flex_end = self.glass.rindex('.ar-section-head { margin-bottom: 16px; align-items: flex-end;')
+        self.assertGreater(self.glass.index('L21. Dark-theme card ink contrast'), last_flex_end)
+        mobile_pos = self.hotfix.rindex('@media (max-width: 768px)')
+        body = _block_after(self.hotfix[mobile_pos:], '.ar-section-head')
+        self.assertIn('align-items: flex-start', body)
+        self.assertIn('flex-direction: column', body)
+
+    def test_dark_mobile_toolbar_filter_button_has_light_text(self):
+        body = _block_after(self.hotfix, '[data-theme="dark"] .ar-toolbar .ar-btn--outline')
+        self.assertIn('color: #fbf5ee !important', body)
+        tb_body = _block_after(self.hotfix, '[data-theme="dark"] .ar-toolbar {')
+        self.assertIn('!important', tb_body)
