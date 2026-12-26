@@ -7,8 +7,9 @@
 {% block meta_description %}خرید آنلاین از آریو شاپ؛ منتخبی از پوشاک، کیف و اکسسوری با ضمانت اصالت، ارسال سریع و بازگشت ۷ روزه کالا.{% endblock %}
 {% block og_title %}آریو شاپ | منتخبی از پوشاک، کیف و اکسسوری{% endblock %}
 {% block og_description %}خرید آنلاین از آریو شاپ؛ منتخبی از پوشاک، کیف و اکسسوری با ضمانت اصالت، ارسال سریع و بازگشت ۷ روزه کالا.{% endblock %}
-{% block og_image %}{{ seo_base_url }}{% static 'assets/images/glass/hero-model.webp' %}{% endblock %}
-{% block og_image_alt %}کالکشن شیشه‌ای آریو شاپ — لطافت آلویی در هر تار و پود{% endblock %}
+{# Landscape editorial image fits 1.91:1 social link cards without cropping faces #}
+{% block og_image %}{{ seo_base_url }}{% static 'assets/images/glass/promo-editorial.webp' %}{% endblock %}
+{% block og_image_alt %}استایل کالکشن آریو شاپ — پوشاک، کیف و اکسسوری{% endblock %}
 {% block body_class %}ar-home ar-glass-page{% endblock %}
 {% block head_preload %}
 <!-- LCP image is announced before the font preloads so it wins the first
@@ -16,7 +17,7 @@
 <link rel="preload" as="image"
       href="{% static 'assets/images/glass/hero-model.webp' %}"
       imagesrcset="{% static 'assets/images/glass/hero-model-640.webp' %} 640w, {% static 'assets/images/glass/hero-model.webp' %} 1024w"
-      imagesizes="(max-width: 768px) 100vw, 58vw"
+      imagesizes="(max-width: 768px) calc(100vw - 20px), 58vw"
       fetchpriority="high">
 {% endblock %}
 
@@ -30,12 +31,11 @@
 
             <article class="ar-hero-slide is-active" data-ar-hero-slide aria-hidden="false">
                 <div class="ar-hero-slide__media">
-                    <picture>
-                        <source media="(max-width: 720px)" srcset="{% static 'assets/images/glass/hero-model-640.webp' %}">
-                        <img src="{% static 'assets/images/glass/hero-model.webp' %}"
-                             alt="بانویی با موهای بلوند موج‌دار و پیراهن توری شامپاینی در استودیویی دودی و گرم"
-                             width="1024" height="1536" fetchpriority="high" decoding="async">
-                    </picture>
+                    <img src="{% static 'assets/images/glass/hero-model.webp' %}"
+                         srcset="{% static 'assets/images/glass/hero-model-640.webp' %} 640w, {% static 'assets/images/glass/hero-model.webp' %} 1024w"
+                         sizes="(max-width: 768px) calc(100vw - 20px), 58vw"
+                         alt="بانویی با موهای بلوند موج‌دار و پیراهن توری شامپاینی در استودیویی دودی و گرم"
+                         width="1024" height="1536" fetchpriority="high" decoding="async">
                     <span class="ar-hero-slide__scrim" aria-hidden="true"></span>
                     <a class="ar-hero-slide__caption" href="{{ shop_url }}">
                         <strong>لطافت آلویی،<br>در هر تار و پود</strong>
@@ -43,13 +43,13 @@
                     </a>
                 </div>
                 <div class="ar-hero-slide__panel">
-                    <h1 class="ar-hero-slide__title">انتخابی از<br>شیشه شفافمان</h1>
+                    <h1 class="ar-hero-slide__title">ظرافت در جزئیات،<br>استایلِ ماندگار</h1>
                     <p class="ar-hero-slide__text">
-                        با کیفیت، طراحی مینیمال و قیمت مناسب؛ منتخبی از پوشاک، کیف و اکسسوری
-                        برای استایلی که ماندگار است.
+                        منتخبی از پوشاک، کیف و اکسسوری با کیفیت ماندگار و طراحی مینیمال؛
+                        برای استایلی که شبیه خودتان است.
                     </p>
                     <div class="ar-hero-slide__actions">
-                        <a class="ar-btn ar-btn--glass" href="{{ shop_url }}">
+                        <a class="ar-btn ar-btn--primary" href="{{ shop_url }}">
                             مشاهده محصولات <i class="icon-long-arrow-left" aria-hidden="true"></i>
                         </a>
                         <a class="ar-btn ar-btn--ghost" href="{% url 'contact' %}">
@@ -83,7 +83,7 @@
                         همراه استایل شما می‌مانند.
                     </p>
                     <div class="ar-hero-slide__actions">
-                        <a class="ar-btn ar-btn--glass" href="{{ shop_url }}?sort=date">
+                        <a class="ar-btn ar-btn--primary" href="{{ shop_url }}?sort=date">
                             تازه‌های کالکشن <i class="icon-long-arrow-left" aria-hidden="true"></i>
                         </a>
                         <a class="ar-btn ar-btn--ghost" href="{{ shop_url }}?sort=rating">منتخب مشتریان</a>
@@ -109,10 +109,10 @@
                     <h2 class="ar-hero-slide__title">راهنمای استایل<br>آریو شاپ</h2>
                     <p class="ar-hero-slide__text">
                         ترکیب‌های ساده و شیک برای روزهای کاری، دورهمی‌های آخر هفته و
-                        لحظه‌هایی که می‌خواهید متفاوت دیده شوید.
+                        لحظه‌هایی که می‌خواهید متفاوت دیده شوند.
                     </p>
                     <div class="ar-hero-slide__actions">
-                        <a class="ar-btn ar-btn--glass" href="{{ shop_url }}?sort=popularity">
+                        <a class="ar-btn ar-btn--primary" href="{{ shop_url }}?sort=popularity">
                             دیدن پیشنهادها <i class="icon-long-arrow-left" aria-hidden="true"></i>
                         </a>
                         <a class="ar-btn ar-btn--ghost" href="{% url 'AboutUs_Module:about' %}">راهنمای استایل</a>
@@ -215,7 +215,7 @@
             </picture>
             <span class="ar-promo-card__veil" aria-hidden="true"></span>
             <span class="ar-promo-card__content">
-                <span class="ar-promo-card__title">چطور در کیف پنهانیت<br>شما انتخاب می‌کنید؟</span>
+                <span class="ar-promo-card__title">راهنمای انتخاب استایل<br>متناسب با سلیقه شما</span>
                 <span class="ar-tile__cta">مشاهده راهنما <i class="icon-long-arrow-left" aria-hidden="true"></i></span>
             </span>
         </a>
@@ -223,7 +223,7 @@
         <article class="ar-promo-card ar-promo-card--sale" data-ar-reveal data-ar-delay="1">
             <div class="ar-promo-card__row">
                 <div class="ar-promo-card__content">
-                    <h2 class="ar-offer__title">۷۰٪ تخفیف ویژه<br>مشتی اکسسوری</h2>
+                    <h2 class="ar-offer__title">۷۰٪ تخفیف ویژه<br>اکسسوری‌های منتخب</h2>
                     <p class="ar-offer__text">
                         فرصت را از دست ندهید و استایل خود را با بهترین تخفیف‌ها کامل کنید؛
                         با کد «<span dir="ltr">ARIO15</span>» تا پایان هفته.

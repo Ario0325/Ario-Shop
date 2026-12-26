@@ -8,7 +8,7 @@ import re
 import sys
 import time
 from pathlib import Path
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urljoin
 
 import requests
 from bs4 import BeautifulSoup
@@ -190,7 +190,6 @@ def main():
             url = urljoin(BASE, m.group(1)) if m else None
         elif name == "media_image":
             # first product image
-            prod = out["pages"].get("product", {})
             prod_html = s.get(BASE + "/shop/men-cotton-shorts/", timeout=30).text
             m = re.search(r'src="([^"]+/media/[^"]+)"', prod_html)
             url = m.group(1) if m else None

@@ -6,7 +6,6 @@ Requires: playwright + chromium, tools/benchmark/vendor/axe.min.js
 import json
 import os
 import sys
-import time
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright

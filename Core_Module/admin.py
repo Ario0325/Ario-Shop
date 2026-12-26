@@ -13,7 +13,11 @@ class SiteSettingAdmin(admin.ModelAdmin):
     )
 
     def has_add_permission(self, request):
-        return not SiteSetting.objects.exists()
+        cached = getattr(request, '_site_setting_exists', None)
+        if cached is None:
+            cached = SiteSetting.objects.exists()
+            request._site_setting_exists = cached
+        return not cached
 
     def has_delete_permission(self, request, obj=None):
         return False

@@ -21,7 +21,7 @@
     <div class="ar-drawer__body">
         <form class="ar-drawer__search" action="{% url 'products:search' %}" method="get" role="search">
             <label for="arDrawerSearch" class="ar-sr-only">جستجوی محصول</label>
-            <input id="arDrawerSearch" type="search" name="q" placeholder="جستجوی محصول…" autocomplete="off"
+            <input id="arDrawerSearch" type="search" name="q" placeholder="جستجوی محصول…" autocomplete="off" enterkeyhint="search"
                    data-ar-suggest data-ar-suggest-url="{% url 'products:suggest' %}">
             <button type="submit" aria-label="جستجو"><i class="icon-search" aria-hidden="true"></i></button>
         </form>
@@ -137,14 +137,19 @@
      aria-labelledby="arSearchTitle" aria-hidden="true">
     <div class="ar-container">
         <h2 class="ar-sr-only" id="arSearchTitle">جستجوی محصولات</h2>
-        <form class="ar-searchpanel__form" action="{% url 'products:search' %}" method="get" role="search">
-            <i class="icon-search" aria-hidden="true"></i>
-            <label for="arOverlaySearch" class="ar-sr-only">جستجوی محصولات</label>
-            <input id="arOverlaySearch" type="search" name="q" value="{{ query|default:'' }}"
-                   placeholder="چه چیزی دنبال می‌کنید؟" autocomplete="off" data-ar-autofocus
-                   data-ar-suggest data-ar-suggest-url="{% url 'products:suggest' %}">
-            <button type="submit">جستجو</button>
-        </form>
+        <div class="ar-searchpanel__bar">
+            <form class="ar-searchpanel__form" action="{% url 'products:search' %}" method="get" role="search">
+                <i class="icon-search" aria-hidden="true"></i>
+                <label for="arOverlaySearch" class="ar-sr-only">جستجوی محصولات</label>
+                <input id="arOverlaySearch" type="search" name="q" value="{{ query|default:'' }}"
+                       placeholder="چه چیزی دنبال می‌کنید؟" autocomplete="off" enterkeyhint="search" data-ar-autofocus
+                       data-ar-suggest data-ar-suggest-url="{% url 'products:suggest' %}">
+                <button type="submit">جستجو</button>
+            </form>
+            <button type="button" class="ar-searchpanel__close" data-ar-close aria-label="بستن جستجو">
+                <i class="icon-close" aria-hidden="true"></i>
+            </button>
+        </div>
 
         <div class="ar-searchpanel__tags">
             <span>جستجوهای پرطرفدار:</span>

@@ -73,11 +73,32 @@ def _ordered(models, app_label):
     )
 
 
+def _req_memo(request, key, builder):
+    memo = getattr(request, '_adm_template_memo', None)
+    if memo is None:
+        memo = {}
+        request._adm_template_memo = memo
+    if key not in memo:
+        memo[key] = builder()
+    return memo[key]
+
+
 @register.simple_tag(takes_context=True)
 def admin_navigation(context):
     request = context.get('request')
     if request is None:
         return []
+    memo_key = ('nav_groups', request.path)
+    memo = getattr(request, '_adm_template_memo', None)
+    if memo is not None and memo_key in memo:
+        return memo[memo_key]
+    groups = _build_admin_navigation(request)
+    if memo is not None:
+        memo[memo_key] = groups
+    return groups
+
+
+def _build_admin_navigation(request):
 
     apps = {app['app_label']: app for app in admin.site.get_app_list(request)}
     counts = admin_stats.alert_counts()
@@ -144,14 +165,20 @@ def admin_navigation(context):
     return groups
 
 
-@register.simple_tag
-def admin_alerts():
-    return admin_stats.alerts()
+@register.simple_tag(takes_context=True)
+def admin_alerts(context):
+    request = context.get('request')
+    if request is None:
+        return admin_stats.alerts()
+    return _req_memo(request, 'alerts', admin_stats.alerts)
 
 
-@register.simple_tag
-def dashboard_stats(days=30):
-    return admin_stats.period_stats(days)
+@register.simple_tag(takes_context=True)
+def dashboard_stats(context, days=30):
+    request = context.get('request')
+    if request is None:
+        return admin_stats.period_stats(days)
+    return _req_memo(request, f'stats_{days}', lambda: admin_stats.period_stats(days))
 
 
 @register.simple_tag

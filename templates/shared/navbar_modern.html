@@ -54,7 +54,7 @@
                 <span class="ar-omni__icon" aria-hidden="true"><i class="icon-search"></i></span>
                 <label for="arOmniSearch" class="ar-sr-only">جستجوی محصولات</label>
                 <input id="arOmniSearch" type="search" name="q" value="{{ query|default:'' }}"
-                       placeholder="جستجو در آریو شاپ…" autocomplete="off"
+                       placeholder="جستجو در آریو شاپ…" autocomplete="off" enterkeyhint="search"
                        data-ar-suggest data-ar-suggest-url="{% url 'products:suggest' %}">
                 <kbd class="ar-omni__kbd" aria-hidden="true">Ctrl K</kbd>
                 <button class="ar-omni__submit" type="submit" aria-label="جستجو">
@@ -114,7 +114,7 @@
                                 {% if cart_total %}{{ cart_total|toman }}{% else %}خالی است{% endif %}
                             </span>
                         </span>
-                        <span class="ar-cartbtn__count" data-ar-cart-count>{{ cart_count|default:0|ar_digits }}</span>
+                        <span class="ar-cartbtn__count" data-ar-cart-count{% if not cart_count %} hidden{% endif %}>{{ cart_count|default:0|ar_digits }}</span>
                     </button>
 
                     <div class="ar-cartdrop" id="ar-cartdrop" data-ar-cart-drop

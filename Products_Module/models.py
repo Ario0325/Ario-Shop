@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.core.cache import cache
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Avg, Count, Prefetch, Q
 from django.db.models.signals import post_delete, post_save
@@ -7,15 +8,17 @@ from django.dispatch import receiver
 from django.urls import reverse
 from django.utils.text import slugify
 
-from Core_Module.images import optimize_uploaded_fields
+from Core_Module.images import optimize_uploaded_fields, validate_image_file
 
 
 class Category(models.Model):
     """مدل دسته‌بندی محصولات"""
     name = models.CharField(max_length=200, verbose_name='نام دسته‌بندی')
     slug = models.SlugField(max_length=200, unique=True, allow_unicode=True, verbose_name='نامک')
-    image = models.ImageField(upload_to='categories/', blank=True, null=True, verbose_name='تصویر')
-    parent = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='children',
+    image = models.ImageField(upload_to='categories/', blank=True, null=True,
+                              validators=[validate_image_file], verbose_name='تصویر')
+    # PROTECT prevents a single delete from wiping child categories and products.
+    parent = models.ForeignKey('self', on_delete=models.PROTECT, null=True, blank=True, related_name='children',
                                verbose_name='دسته والد')
     is_active = models.BooleanField(default=True, verbose_name='فعال')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='تاریخ ایجاد')
@@ -67,7 +70,8 @@ class Brand(models.Model):
     """مدل برند محصولات"""
     name = models.CharField(max_length=200, verbose_name='نام برند')
     slug = models.SlugField(max_length=200, unique=True, allow_unicode=True, verbose_name='نامک')
-    logo = models.ImageField(upload_to='brands/', blank=True, null=True, verbose_name='لوگو')
+    logo = models.ImageField(upload_to='brands/', blank=True, null=True,
+                             validators=[validate_image_file], verbose_name='لوگو')
     is_active = models.BooleanField(default=True, verbose_name='فعال')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='تاریخ ایجاد')
 
@@ -116,7 +120,7 @@ class Product(models.Model):
 
     name = models.CharField(max_length=300, verbose_name='نام محصول')
     slug = models.SlugField(max_length=300, unique=True, allow_unicode=True, verbose_name='نامک')
-    category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name='products', verbose_name='دسته‌بندی')
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name='products', verbose_name='دسته‌بندی')
     brand = models.ForeignKey(Brand, on_delete=models.SET_NULL, null=True, blank=True, related_name='products',
                               verbose_name='برند')
 
@@ -126,10 +130,11 @@ class Product(models.Model):
     shipping_info = models.TextField(verbose_name='اطلاعات ارسال', blank=True,
                                      default='ارسال رایگان برای سفارشات بالای 50 هزار تومان')
 
-    price = models.DecimalField(max_digits=12, decimal_places=0, verbose_name='قیمت')
-    old_price = models.DecimalField(max_digits=12, decimal_places=0, null=True, blank=True, verbose_name='قیمت قبلی')
+    price = models.DecimalField(max_digits=12, decimal_places=0, validators=[MinValueValidator(0)], verbose_name='قیمت')
+    old_price = models.DecimalField(max_digits=12, decimal_places=0, null=True, blank=True,
+                                    validators=[MinValueValidator(0)], verbose_name='قیمت قبلی')
 
-    stock = models.IntegerField(default=0, verbose_name='موجودی انبار')
+    stock = models.IntegerField(default=0, validators=[MinValueValidator(0)], verbose_name='موجودی انبار')
     is_available = models.BooleanField(default=True, verbose_name='موجود است')
     is_active = models.BooleanField(default=True, verbose_name='فعال')
 
@@ -157,6 +162,9 @@ class Product(models.Model):
             models.Index(fields=['price'], name='product_price_idx'),
             # Index for created_at ordering
             models.Index(fields=['-created_at'], name='product_created_idx'),
+        ]
+        constraints = [
+            models.CheckConstraint(condition=Q(stock__gte=0), name='product_stock_gte_0'),
         ]
 
     def __str__(self):
@@ -197,7 +205,7 @@ class Product(models.Model):
 class ProductImage(models.Model):
     """مدل تصاویر محصول"""
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='images', verbose_name='محصول')
-    image = models.ImageField(upload_to='products/', verbose_name='تصویر')
+    image = models.ImageField(upload_to='products/', validators=[validate_image_file], verbose_name='تصویر')
     alt_text = models.CharField(max_length=200, blank=True, verbose_name='متن جایگزین')
     is_main = models.BooleanField(default=False, verbose_name='تصویر اصلی')
     order = models.IntegerField(default=0, verbose_name='ترتیب')
@@ -304,26 +312,53 @@ _PRODUCT_CACHE_KEYS = (
     'home_trending_products',
     'active_products_price_range',
     'all_active_brands_with_count',
+    'active_colors_facet_v2',
 )
 _ALL_CARD_CACHE_KEYS = _CATEGORY_CACHE_KEYS + _PRODUCT_CACHE_KEYS
+FACET_CACHE_VERSION_KEY = 'catalog_facet_cache_ver'
+
+
+def _bump_facet_cache_version():
+    """Version counter namespaces per-category brand facet keys so they also
+    invalidate on edits without needing backend-specific delete_pattern."""
+    try:
+        cache.incr(FACET_CACHE_VERSION_KEY)
+    except ValueError:
+        cache.set(FACET_CACHE_VERSION_KEY, 1, None)
 
 
 @receiver([post_save, post_delete], sender=Category)
 def _invalidate_category_caches(sender, **kwargs):
     cache.delete_many(list(_ALL_CARD_CACHE_KEYS))
+    _bump_facet_cache_version()
 
 
 @receiver([post_save, post_delete], sender=Product)
 def _invalidate_product_caches(sender, **kwargs):
     cache.delete_many(list(_ALL_CARD_CACHE_KEYS))
+    _bump_facet_cache_version()
 
 
 @receiver([post_save, post_delete], sender=ProductImage)
 def _invalidate_product_image_caches(sender, **kwargs):
     cache.delete_many(list(_PRODUCT_CACHE_KEYS))
+    _bump_facet_cache_version()
+
+
+@receiver([post_save, post_delete], sender=Brand)
+def _invalidate_brand_caches(sender, **kwargs):
+    cache.delete_many(list(_PRODUCT_CACHE_KEYS))
+    _bump_facet_cache_version()
+
+
+@receiver([post_save, post_delete], sender=ProductColor)
+def _invalidate_color_caches(sender, **kwargs):
+    cache.delete('active_colors_facet_v2')
+    _bump_facet_cache_version()
 
 
 @receiver([post_save, post_delete], sender=ProductReview)
 def _invalidate_review_caches(sender, instance, **kwargs):
     cache.delete(f'product_{instance.product_id}_approved_reviews')
     cache.delete_many(list(_PRODUCT_CACHE_KEYS))
+    _bump_facet_cache_version()

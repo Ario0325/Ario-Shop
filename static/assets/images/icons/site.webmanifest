@@ -33,11 +33,16 @@
             "purpose": "maskable"
         }
     ],
-    "theme_color": "#3E1B2E",
-    "background_color": "#F7F1EA",
+    "theme_color": "#e8e3df",
+    "background_color": "#f6f2ee",
     "display": "standalone",
-    "display_override": ["window-controls-overlay", "standalone"],
+    "display_override": [
+        "window-controls-overlay",
+        "standalone"
+    ],
     "orientation": "any",
-    "categories": ["shopping"],
+    "categories": [
+        "shopping"
+    ],
     "prefer_related_applications": false
 }

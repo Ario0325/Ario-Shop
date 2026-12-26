@@ -1,6 +1,7 @@
 from django.shortcuts import render
 from django.http import HttpResponse
 from django.core.cache import cache
+from django.views.decorators.cache import cache_control
 from django.db.models import Count, Q
 from Products_Module.models import Product, Category
 from Core_Module.seo import site_base_url
@@ -50,8 +51,14 @@ def index(request):
     return render(request, 'Home_Module/index.html', context)
 
 
+@cache_control(max_age=3600, public=True)
 def robots_txt(request):
-    """Generate robots.txt for search engine crawlers"""
+    """Generate robots.txt for search engine crawlers.
+
+    Query URLs like ``?sort=...`` are intentionally NOT disallowed here: Google
+    must be able to crawl them to read their ``rel="canonical"`` and ``noindex``
+    directives (robots.txt blocking would hide those signals).
+    """
     lines = [
         'User-agent: *',
         'Allow: /',
@@ -59,7 +66,6 @@ def robots_txt(request):
         'Disallow: /accounts/',
         'Disallow: /cart/',
         'Disallow: /shop/suggest/',
-        'Disallow: /*?*sort=',
         '',
         f'Sitemap: {site_base_url(request)}/sitemap.xml',
     ]

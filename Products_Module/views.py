@@ -1,3 +1,6 @@
+from hashlib import sha256
+from urllib.parse import urlencode
+
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse
 from django.core.paginator import Paginator
@@ -9,7 +12,14 @@ from django_ratelimit.decorators import ratelimit
 from Core_Module.seo import absolute_url
 from Core_Module.templatetags.number_tags import toman as format_toman
 from Core_Module.thumbnails import thumb_url
-from .models import Product, Category, Brand, ProductColor, ProductImage
+from .models import (
+    FACET_CACHE_VERSION_KEY,
+    Brand,
+    Category,
+    Product,
+    ProductColor,
+    ProductImage,
+)
 from .forms import ProductReviewForm
 
 
@@ -25,7 +35,8 @@ def _sidebar_categories():
 
 
 def _sidebar_brands(category=None):
-    cache_key = 'all_active_brands_with_count' if category is None else f'brands_category_{category.id}'
+    ver = cache.get(FACET_CACHE_VERSION_KEY, 1)
+    cache_key = 'all_active_brands_with_count' if category is None else f'brands_v{ver}_category_{category.id}'
     brands = cache.get(cache_key)
     if brands is None:
         if category is None:
@@ -336,33 +347,29 @@ def product_detail(request, slug):
     review_form = ProductReviewForm(initial=initial)
     
     if request.method == 'POST' and request.POST.get('submit_review'):
-        # Rate limit review submissions
-        if request.user.is_authenticated:
-            # Check if user recently submitted a review
-            recent_review_key = f'last_review_{request.user.id}'
-            last_review_time = cache.get(recent_review_key)
-            if last_review_time:
-                messages.error(request, 'لطفاً چند دقیقه صبر کنید قبل از ثبت نظر بعدی.')
-                return redirect(reverse('products:detail', kwargs={'slug': slug}) + '?review_submitted=1#product-review-tab')
-            
+        # Guests and authenticated users can both submit moderated reviews
+        # (ProductReview.user is nullable and the form collects name + email).
+        actor_key = f'u:{request.user.pk}' if request.user.is_authenticated else f'ip:{request.META.get("REMOTE_ADDR", "")}'
+        recent_review_key = f'review_cd_{actor_key}_{product.pk}'
+        if cache.get(recent_review_key):
+            messages.error(request, 'لطفاً چند دقیقه صبر کنید قبل از ثبت نظر بعدی.')
+            review_form = ProductReviewForm(request.POST, initial=initial)
+        else:
             review_form = ProductReviewForm(request.POST)
             if review_form.is_valid():
                 review = review_form.save(commit=False)
                 review.product = product
-                review.user = request.user
-                review.name = review.name or request.user.get_full_name() or request.user.get_username()
+                review.user = request.user if request.user.is_authenticated else None
+                review.name = review.name or (request.user.get_full_name() if request.user.is_authenticated else '') or review.name
                 review.email = review.email or getattr(request.user, 'email', '') or review.email
                 review.is_approved = False
                 review.save()
 
-                # پاک کردن کش نظرات این محصول
                 cache.delete(f'product_{product.id}_approved_reviews')
-                
-                # Set rate limit cache
                 cache.set(recent_review_key, True, 60 * 5)  # 5 minute cooldown
-                
+
                 messages.success(request, 'نظر شما با موفقیت ثبت شد و پس از تأیید نمایش داده می‌شود.')
-                return redirect(reverse('products:detail', kwargs={'slug': slug}) + '?review_submitted=1#product-review-tab')
+                return redirect(reverse('products:detail', kwargs={'slug': slug}) + '?review_submitted=1#product-tabs')
 
     # محصولات مشابه
     related_products = Product.objects.filter(
@@ -376,13 +383,13 @@ def product_detail(request, slug):
         category=product.category,
         is_active=True,
         created_at__lt=product.created_at
-    ).order_by('-created_at').first()
+    ).only('id', 'name', 'slug').order_by('-created_at').first()
 
     next_product = Product.objects.filter(
         category=product.category,
         is_active=True,
         created_at__gt=product.created_at
-    ).order_by('created_at').first()
+    ).only('id', 'name', 'slug').order_by('created_at').first()
 
     context = {
         'product': product,
@@ -453,10 +460,11 @@ def category_products(request, slug):
     return render(request, 'products/product_list.html', context)
 
 
+@ratelimit(key='ip', rate='60/m', block=True)
 def search_products(request):
     """جستجوی محصولات"""
 
-    query = request.GET.get('q', '')
+    query = ' '.join(request.GET.get('q', '').split())[:80]
 
     products = Product.objects.filter(is_active=True).for_cards()
 
@@ -484,8 +492,11 @@ def search_products(request):
 
     # حفظ پارامترهای GET برای pagination و sort
     get_params = request.GET.copy()
-    if 'page' in get_params:
-        del get_params['page']
+    get_params.pop('page', None)
+    if query:
+        get_params['q'] = query
+    else:
+        get_params.pop('q', None)
     query_string = get_params.urlencode()
 
     filters = _filter_context(request, brands)
@@ -517,7 +528,8 @@ def suggest_products(request):
     if len(query) < 2:
         return JsonResponse(empty)
 
-    cache_key = f'suggest_v1_{query.lower()}'
+    query_hash = sha256(query.lower().encode('utf-8')).hexdigest()[:32]
+    cache_key = f'suggest_v1_{query_hash}'
     cached = cache.get(cache_key)
     if cached is not None:
         return JsonResponse({'ok': True, 'query': query, **cached})
@@ -561,7 +573,7 @@ def suggest_products(request):
             }
             for category in categories
         ],
-        'search_url': f"{reverse('products:search')}?q={query}",
+        'search_url': f"{reverse('products:search')}?{urlencode({'q': query})}",
     }
     cache.set(cache_key, payload, 60 * 2)
     return JsonResponse({'ok': True, 'query': query, **payload})

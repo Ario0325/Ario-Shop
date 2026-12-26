@@ -8,10 +8,9 @@ from urllib.parse import quote
 import jdatetime
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
-from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.db.models import Prefetch
-from django.http import JsonResponse, Http404
+from django.http import HttpResponseForbidden, JsonResponse, Http404
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
@@ -317,6 +316,7 @@ def _updated_lines(items, product_ids):
 
 
 @require_POST
+@ratelimit(key='user_or_ip', rate='60/m', block=True)
 def cart_update(request):
     """به‌روزرسانی تعداد چند آیتم - از جدول سبد (نام اینپوت: qty_{product_id})
 
@@ -366,6 +366,8 @@ def cart_context(request):
     تا پایان عمر کش، سبد قدیمی را نشان دهد. محاسبهٔ سبد ارزان است، بنابراین
     همیشه تازه محاسبه می‌شود.
     """
+    if request.path.startswith('/admin'):
+        return {}
     items, totals = _totals_for_request(request)
     return {
         'cart_count': sum(i['quantity'] for i in items),
@@ -409,8 +411,9 @@ def cart_state(request):
 
 # ─────────────────────────────────────────────────────────────────────────────
 # ویوهای کد تخفیف
-# ─────────────────────────────────────────────────────────────────────────────@require_POST
-@ratelimit(key='user', rate='10/m', block=True)
+# ─────────────────────────────────────────────────────────────────────────────
+@require_POST
+@ratelimit(key='user_or_ip', rate='10/m', block=True)
 def discount_apply(request):
     """اعمال کد تخفیف روی سبد خرید - با Rate Limiting برای جلوگیری از سوء استفاده"""
     if not request.user.is_authenticated:
@@ -455,6 +458,7 @@ def discount_apply(request):
 
 
 @require_POST
+@ratelimit(key='user_or_ip', rate='60/m', block=True)
 def discount_remove(request):
     """حذف کد تخفیف از سبد خرید"""
     remove_discount_from_session(request)
@@ -468,7 +472,7 @@ def discount_remove(request):
 # ─────────────────────────────────────────────────────────────────────────────
 
 @require_http_methods(['GET', 'POST'])
-@ratelimit(key='user', rate='5/m', block=True)
+@ratelimit(key='user_or_ip', rate='5/m', block=True)
 def checkout_view(request):
     """ثبت سفارش از سبد و هدایت به صفحه پرداخت (ساده - بدون درگاه) - با Rate Limiting"""
 
@@ -552,12 +556,11 @@ def checkout_view(request):
 
 
 @never_cache
-@ratelimit(key='user', rate='10/m', block=True)
+@ratelimit(key='user_or_ip', rate='10/m', block=True)
 def payment_view(request, order_id):
     """نمایش صفحه پرداخت (شبیه‌سازی درگاه پرداخت) - با Rate Limiting"""
     # Require login to view payment page
     if not request.user.is_authenticated:
-        from django.urls import reverse
         return redirect(reverse('accounts:login_register') + '?next=' + reverse('cart:payment', args=[order_id]))
 
     order = get_object_or_404(
@@ -566,7 +569,6 @@ def payment_view(request, order_id):
     )
     # SECURE: Properly verify ownership - user can only see their own payment page
     if order.user_id != request.user.id:
-        from django.http import HttpResponseForbidden
         return HttpResponseForbidden('دسترسی مجاز نیست.')
 
     if request.method == 'POST':
@@ -600,14 +602,11 @@ def invoice_view(request, order_id):
     """نمایش فاکتور سفارش (فقط سفارش خود کاربر)"""
     # Require login to view invoice
     if not request.user.is_authenticated:
-        from django.contrib.auth.decorators import login_required
-        from django.urls import reverse
         return redirect(reverse('accounts:login_register') + '?next=' + reverse('cart:invoice', args=[order_id]))
     
     order = get_object_or_404(Order.objects.prefetch_related('items'), pk=order_id)
     # SECURE: Properly verify ownership - user can only see their own orders
     if order.user_id != request.user.id:
-        from django.http import HttpResponseForbidden
         return HttpResponseForbidden('دسترسی مجاز نیست.')
     return render(request, 'cart/invoice.html', {'order': order})
 

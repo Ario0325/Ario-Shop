@@ -162,3 +162,69 @@ def product_jsonld(context):
         }
 
     return _json_ld(data)
+
+
+def _offer_dict(request, product):
+    canonical = absolute_url(request, product.get_absolute_url())
+    available = bool(product.is_available and product.stock > 0)
+    return {
+        '@type': 'Offer',
+        'url': canonical,
+        'price': str(int(product.price) * 10),  # Toman -> IRR
+        'priceCurrency': 'IRR',
+        'availability': (
+            'https://schema.org/InStock' if available else 'https://schema.org/OutOfStock'
+        ),
+        'itemCondition': 'https://schema.org/NewCondition',
+    }
+
+
+@register.simple_tag(takes_context=True)
+def item_list_jsonld(context):
+    """ItemList structured data for Google product carousels on catalog pages.
+
+    Emitted only on indexable listing pages that pass ``products`` (already
+    prefetched via ``for_cards()`` — no extra database queries). Returns an empty
+    string everywhere else.
+    """
+    request = context.get('request')
+    products = context.get('products')
+    if request is None or products is None:
+        return ''
+    robots = context.get('seo_robots') or ''
+    if not robots.startswith('index'):
+        return ''
+    if not (request.path.startswith('/shop/') and '/shop/search/' not in request.path):
+        return ''
+
+    items = []
+    for position, product in enumerate(list(products)[:24], start=1):
+        image_rel = getattr(product, 'images', None)
+        image_list = list(image_rel.all()[:1]) if image_rel is not None else []
+        item_data = {
+            '@type': 'Product',
+            'name': product.name,
+            'url': absolute_url(request, product.get_absolute_url()),
+            'offers': _offer_dict(request, product),
+        }
+        if image_list:
+            try:
+                item_data['image'] = f'{site_base_url(request)}{image_list[0].image.url}'
+            except (ValueError, AttributeError):
+                pass
+        items.append({
+            '@type': 'ListItem',
+            'position': position,
+            'item': item_data,
+        })
+
+    if not items:
+        return ''
+    data = {
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        'itemListOrder': 'https://schema.org/ItemListOrderAscending',
+        'numberOfItems': len(items),
+        'itemListElement': items,
+    }
+    return _json_ld(data)

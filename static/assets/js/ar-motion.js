@@ -386,20 +386,31 @@
         var top = doc.getElementById("scroll-top");
         if (!top) return;
         var frame = 0;
+        var max = 1;
+        var lastVal = -1;
 
+        var measure = function () { max = Math.max(1, root.scrollHeight - window.innerHeight); };
         var paint = function () {
             frame = 0;
-            var max = root.scrollHeight - window.innerHeight;
-            var ratio = max > 0 ? clamp((window.pageYOffset || root.scrollTop || 0) / max, 0, 1) : 0;
-            top.style.setProperty("--ar-progress", (ratio * 100).toFixed(1));
+            /* Only repaint the conic ring while the button is actually shown;
+               never write custom properties on every frame for a hidden node. */
+            var y = window.pageYOffset || root.scrollTop || 0;
+            if (y <= 700 && lastVal === -1) return;
+            var ratio = clamp(y / max, 0, 1);
+            var pct = Math.round(ratio * 200) / 2; /* 0.5% granularity */
+            if (pct === lastVal) return;
+            lastVal = pct;
+            top.style.setProperty("--ar-progress", String(pct));
         };
         var schedule = function () {
             if (frame) return;
             frame = requestAnimationFrame(paint);
         };
 
+        measure();
         on(window, "scroll", schedule, { passive: true });
-        on(window, "resize", schedule);
+        on(window, "resize", function () { measure(); schedule(); }, { passive: true });
+        on(window, "load", function () { measure(); schedule(); });
         paint();
     }
 
@@ -458,8 +469,8 @@
             var icon = $("i", el) || el;
             var r = icon.getBoundingClientRect();
             if (!ir.width || !r.width) { ink.classList.remove("is-on"); return; }
-            var w = 46;
-            var h = 30;
+            var w = ink.offsetWidth || 52;
+            var h = ink.offsetHeight || 34;
             var x = r.left - ir.left + r.width / 2 - w / 2;
             var y = r.top - ir.top + r.height / 2 - h / 2;
             if (!animate) ink.classList.remove("is-ready");
@@ -692,6 +703,34 @@
         var timer = 0;
         var hovering = false;
         var focusInside = false;
+        var userPaused = false;
+        var manualStopped = false;
+
+        /* Explicit pause / play control (WCAG 2.2.2 & Apple Motion guidance).
+           Created in JS only: without JS autoplay never runs, so none is needed. */
+        var playBtn = null;
+        var ui = $(".ar-hero-ui", rootEl);
+        if (ui) {
+            playBtn = doc.createElement("button");
+            playBtn.type = "button";
+            playBtn.className = "ar-hero-play";
+            playBtn.setAttribute("data-ar-hero-playtoggle", "");
+            playBtn.setAttribute("aria-pressed", "false");
+            playBtn.setAttribute("aria-label", "توقف پخش خودکار اسلایدها");
+            playBtn.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">' +
+                '<path class="ar-pause-bars" d="M3 1.6h2.1v8.8H3zM6.9 1.6H9v8.8H6.9z"/>' +
+                '<path class="ar-pause-play" d="M3.2 1.5L10 6l-6.8 4.5z"/></svg>';
+            ui.insertBefore(playBtn, ui.firstChild);
+        }
+
+        var syncPlayBtn = function () {
+            if (!playBtn) return;
+            var paused = userPaused || manualStopped || reduce.matches;
+            playBtn.setAttribute("aria-pressed", paused ? "true" : "false");
+            var label = paused ? "پخش خودکار اسلایدها" : "توقف پخش خودکار اسلایدها";
+            playBtn.setAttribute("aria-label", label);
+            playBtn.setAttribute("title", label);
+        };
 
         var paint = function (next) {
             index = (next + slides.length) % slides.length;
@@ -714,23 +753,40 @@
 
         var start = function () {
             stop();
-            if (reduce.matches || hovering || focusInside || doc.hidden) return;
+            if (reduce.matches || hovering || userPaused || manualStopped || doc.hidden) return;
+            if (focusInside && doc.activeElement !== playBtn) return;
             timer = setInterval(function () { paint(index + 1); }, 6800);
         };
 
-        var go = function (next) { paint(next); start(); };
+        var goManual = function (next) {
+            manualStopped = true;
+            syncPlayBtn();
+            paint(next);
+            stop();
+        };
 
         dots.forEach(function (dot, i) {
-            on(dot, "click", function () { go(i); });
+            on(dot, "click", function () { goManual(i); });
         });
         var prev = $("[data-ar-hero-prev]", rootEl);
         var next = $("[data-ar-hero-next]", rootEl);
-        on(prev, "click", function () { go(index - 1); });
-        on(next, "click", function () { go(index + 1); });
+        on(prev, "click", function () { goManual(index - 1); });
+        on(next, "click", function () { goManual(index + 1); });
+
+        if (playBtn) {
+            on(playBtn, "click", function () {
+                var isPaused = userPaused || manualStopped;
+                userPaused = !isPaused;
+                manualStopped = false;
+                syncPlayBtn();
+                if (isPaused) start();
+                else stop();
+            });
+        }
 
         on(rootEl, "keydown", function (e) {
-            if (e.key === "ArrowLeft") { e.preventDefault(); go(index + 1); }
-            if (e.key === "ArrowRight") { e.preventDefault(); go(index - 1); }
+            if (e.key === "ArrowLeft") { e.preventDefault(); goManual(index + 1); }
+            if (e.key === "ArrowRight") { e.preventDefault(); goManual(index - 1); }
         });
 
         /* touch swipe (RTL: swipe to the left reveals the next slide) */
@@ -747,18 +803,19 @@
             var dy = e.changedTouches[0].clientY - touchY;
             if (Math.abs(dx) < 42 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
             if (Date.now() - touchT > 700) return;
-            go(dx < 0 ? index + 1 : index - 1);
+            goManual(dx < 0 ? index + 1 : index - 1);
         }, { passive: true });
         on(rootEl, "mouseenter", function () { hovering = true; stop(); });
         on(rootEl, "mouseleave", function () { hovering = false; start(); });
-        on(rootEl, "focusin", function () { focusInside = true; stop(); });
+        on(rootEl, "focusin", function () { focusInside = true; if (doc.activeElement !== playBtn) stop(); });
         on(rootEl, "focusout", function (e) {
             if (!rootEl.contains(e.relatedTarget)) { focusInside = false; start(); }
         });
         on(doc, "visibilitychange", start);
-        if (reduce.addEventListener) reduce.addEventListener("change", start);
+        if (reduce.addEventListener) reduce.addEventListener("change", function () { syncPlayBtn(); start(); });
 
         paint(index);
+        syncPlayBtn();
         start();
     }
 
@@ -784,5 +841,5 @@
     if (doc.readyState === "loading") on(doc, "DOMContentLoaded", boot);
     else boot();
 
-    window.ArioMotion = { version: "2026-12-22g" };
+    window.ArioMotion = { version: "2026-12-26f" };
 })();

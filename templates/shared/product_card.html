@@ -32,13 +32,6 @@
                  aria-hidden="true" loading="lazy" decoding="async" width="400" height="500">
             {% endif %}
         </a>
-
-        <div class="product-action-vertical">
-            <a href="{{ product.get_absolute_url }}" class="btn-product-icon"
-               title="مشاهده جزئیات" aria-label="مشاهده {{ product.name }}">
-                <i class="icon-search-plus" aria-hidden="true"></i>
-            </a>
-        </div>
     </div>
 
     <div class="product-body">
@@ -63,15 +56,39 @@
         </div>
         {% endif %}
 
-        <div class="product-price">
-            {% if not product.is_available or product.stock <= 0 %}
-                <span class="out-price">{{ product.price|toman }}</span>
-            {% elif product.old_price %}
-                <span class="new-price">{{ product.price|toman }}</span>
-                <span class="old-price">{{ product.old_price|toman }}</span>
-            {% else %}
-                <span class="new-price">{{ product.price|toman }}</span>
-            {% endif %}
+        <div class="ar-product__foot">
+            <div class="product-price">
+                {% if not product.is_available or product.stock <= 0 %}
+                    <span class="out-price">{{ product.price|toman }}</span>
+                {% elif product.old_price %}
+                    <span class="new-price">{{ product.price|toman }}</span>
+                    <span class="old-price">{{ product.old_price|toman }}</span>
+                {% else %}
+                    <span class="new-price">{{ product.price|toman }}</span>
+                {% endif %}
+            </div>
+
+            <div class="product-action">
+                {% if product.is_available and product.stock > 0 %}
+                <form action="{% url 'cart:add' product.id %}" method="post" data-ar-cart-add>
+                    {% csrf_token %}
+                    <input type="hidden" name="quantity" value="1">
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button class="btn-product" type="submit" data-ar-add-btn
+                            aria-label="افزودن {{ product.name }} به سبد خرید"
+                            data-ar-add-label="افزودن به سبد">
+                        <i class="icon-shopping-cart" aria-hidden="true"></i>
+                        <span>افزودن به سبد</span>
+                    </button>
+                </form>
+                {% else %}
+                <a class="btn-product" href="{{ product.get_absolute_url }}"
+                   aria-label="مشاهده {{ product.name }}">
+                    <i class="icon-info-circle" aria-hidden="true"></i>
+                    <span>مشاهده محصول</span>
+                </a>
+                {% endif %}
+            </div>
         </div>
 
         {% if product.colors.exists %}
@@ -83,28 +100,6 @@
             </a>
             {% endfor %}
         </div>
-        {% endif %}
-    </div>
-
-    <div class="product-action">
-        {% if product.is_available and product.stock > 0 %}
-        <form action="{% url 'cart:add' product.id %}" method="post" data-ar-cart-add>
-            {% csrf_token %}
-            <input type="hidden" name="quantity" value="1">
-            <input type="hidden" name="next" value="{{ request.path }}">
-            <button class="btn-product" type="submit" data-ar-add-btn
-                    aria-label="افزودن {{ product.name }} به سبد خرید"
-                    data-ar-add-label="افزودن به سبد">
-                <i class="icon-shopping-cart" aria-hidden="true"></i>
-                <span>افزودن به سبد</span>
-            </button>
-        </form>
-        {% else %}
-        <a class="btn-product" href="{{ product.get_absolute_url }}"
-           aria-label="مشاهده {{ product.name }}">
-            <i class="icon-info-circle" aria-hidden="true"></i>
-            <span>مشاهده محصول</span>
-        </a>
         {% endif %}
     </div>
 </article>

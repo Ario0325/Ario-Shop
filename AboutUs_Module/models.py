@@ -1,6 +1,6 @@
 from django.db import models
 
-from Core_Module.images import optimize_uploaded_fields
+from Core_Module.images import optimize_uploaded_fields, validate_image_file
 
 
 # ─────────────────────────────────────────────
@@ -48,12 +48,14 @@ class AboutPage(models.Model):
         blank=True,
     )
     who_we_are_image_front = models.ImageField(
+        validators=[validate_image_file],
         upload_to='aboutus/who_we_are/',
         verbose_name='تصویر جلو',
         blank=True,
         null=True,
     )
     who_we_are_image_back = models.ImageField(
+        validators=[validate_image_file],
         upload_to='aboutus/who_we_are/',
         verbose_name='تصویر پشت',
         blank=True,
@@ -108,6 +110,7 @@ class Brand(models.Model):
         verbose_name='نام برند',
     )
     logo = models.ImageField(
+        validators=[validate_image_file],
         upload_to='aboutus/brands/',
         verbose_name='لوگو برند',
         blank=True,
@@ -155,6 +158,7 @@ class TeamMember(models.Model):
         verbose_name='سمت',
     )
     photo = models.ImageField(
+        validators=[validate_image_file],
         upload_to='aboutus/team/',
         verbose_name='عکس عضو',
         blank=True,
@@ -218,6 +222,7 @@ class Testimonial(models.Model):
         verbose_name='نقش مشتری',
     )
     photo = models.ImageField(
+        validators=[validate_image_file],
         upload_to='aboutus/testimonials/',
         verbose_name='عکس مشتری',
         blank=True,

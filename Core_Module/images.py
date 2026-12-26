@@ -17,6 +17,7 @@ import logging
 from io import BytesIO
 from pathlib import Path
 
+from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from PIL import Image, ImageOps, features
 
@@ -27,6 +28,10 @@ JPEG_QUALITY = 82
 WEBP_QUALITY = 82
 MAX_BYTES = 300 * 1024
 MIN_DIMENSION = 480
+MAX_UPLOAD_IMAGE_BYTES = 15 * 1024 * 1024  # 15 MB file cap (checked before decode)
+MAX_INPUT_PIXELS = 40_000_000  # 40 megapixels — blocks decompression bombs
+# Pillow warns at MAX_IMAGE_PIXELS and raises DecompressionBombError at 2x.
+Image.MAX_IMAGE_PIXELS = MAX_INPUT_PIXELS
 QUALITY_STEPS = (82, 74, 66, 58, 50)
 SUPPORTED_FORMATS = ('JPEG', 'PNG', 'WEBP', 'MPO', 'GIF', 'BMP', 'TIFF')
 
@@ -146,6 +151,34 @@ def _target_format(source_format, has_alpha, keep_format=False):
     return 'WEBP' if _webp_available() else 'JPEG'
 
 
+def validate_image_file(file):
+    """اعتبارسنجی حجم و ابعاد فایل تصویری پیش از ذخیره شدن.
+
+    فقط هدر فایل خوانده می‌شود (بدون رمزگشایی کامل پیکسل‌ها در حافظه) و سپس
+    نشانگر فایل به ابتدا برگردانده می‌شود تا ذخیرهٔ Django آسیب نبیند.
+    ``DATA_UPLOAD_MAX_MEMORY_SIZE`` در جنگو روی فایل‌های آپلودی اعمال نمی‌شود،
+    بنابراین این اعتبارسنجی سقف حجم واقعی را تضمین می‌کند.
+    """
+    if not file:
+        return
+    size = getattr(file, 'size', 0) or 0
+    if size > MAX_UPLOAD_IMAGE_BYTES:
+        raise ValidationError('حجم تصویر نباید بیشتر از ۱۵ مگابایت باشد.')
+    try:
+        file.seek(0)
+        with Image.open(file) as image:
+            width, height = image.size
+    except Exception as exc:  # noqa: BLE001
+        raise ValidationError('فایل انتخابی یک تصویر معتبر نیست.') from exc
+    finally:
+        try:
+            file.seek(0)
+        except Exception:  # noqa: BLE001
+            pass
+    if width * height > MAX_INPUT_PIXELS:
+        raise ValidationError('ابعاد تصویر بیش از حد مجاز (۴۰ مگاپیکسل) است.')
+
+
 def optimize_image(data, max_dimension=MAX_DIMENSION, quality=JPEG_QUALITY,
                    max_bytes=MAX_BYTES, keep_format=False):
     """نسخهٔ فشرده‌شده را به شکل ``(bytes, format)`` برمی‌گرداند یا ``None``.
@@ -159,6 +192,10 @@ def optimize_image(data, max_dimension=MAX_DIMENSION, quality=JPEG_QUALITY,
             source_format = (source.format or '').upper()
             # انیمیشن‌ها را دست نمی‌زنیم تا حرکتشان از بین نرود.
             if getattr(source, 'is_animated', False) and source_format in ('GIF', 'WEBP', 'PNG'):
+                return None
+            # پیش از رمزگشایی کامل پیکسل‌ها، حجم بیت‌مپ مورد نیاز را از روی هدر می‌سنجیم.
+            if source.width * source.height > MAX_INPUT_PIXELS:
+                logger.warning('image skipped: exceeds %s pixels', MAX_INPUT_PIXELS)
                 return None
             image = _prepare_image(source)
     except Exception:  # noqa: BLE001 - فایل خراب/ناشناخته: اصل فایل ذخیره شود

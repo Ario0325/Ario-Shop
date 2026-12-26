@@ -5,7 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#b3aaa4">
+    <meta name="theme-color" content="#e8e3df">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
     <title>{% block title %}فروشگاه اینترنتی آریو شاپ{% endblock %}</title>
     <meta name="description" content="{% block meta_description %}آریو شاپ، فروشگاه اینترنتی با انتخاب گسترده‌ای از محصولات اصل، ارسال سریع و پرداخت امن.{% endblock %}">
@@ -25,6 +28,7 @@
 
     {% organization_jsonld %}
     {% website_jsonld %}
+    {% item_list_jsonld %}
     {% block extra_head %}{% endblock %}
 
     <meta name="apple-mobile-web-app-title" content="آریو شاپ">
@@ -32,32 +36,23 @@
     <meta name="msapplication-TileColor" content="#3E1B2E">
 
     {% comment %}
-        Runs before first paint: flags JS availability, restores the saved (or
-        system) colour scheme so there is no flash, and decides whether the
-        loader shows — once per session only.
+        Runs before first paint: flags JS availability and restores the saved
+        (or system) colour scheme so there is no theme flash. Content is
+        server-rendered and paints immediately — loading uses inline skeletons,
+        never a full-screen splash.
     {% endcomment %}
     <script nonce="{{ request.csp_nonce }}">
     (function () {
         var d = document.documentElement;
         d.classList.add('ar-js');
+        d.classList.add('is-preloaded');
         var saved = null;
         try { saved = localStorage.getItem('ar-theme'); } catch (e) {}
         var dark = saved ? saved === 'dark'
             : !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (dark) d.setAttribute('data-theme', 'dark');
         var mt = document.querySelector('meta[name="theme-color"]');
-        if (mt) mt.setAttribute('content', dark ? '#1d1715' : '#b3aaa4');
-        try {
-            if (sessionStorage.getItem('ar-loaded') !== '1') d.classList.add('is-preloading');
-        } catch (e) {
-            d.classList.add('is-preloading');
-        }
-        /* if the external script never boots, never leave the page locked */
-        setTimeout(function () {
-            if (window.Ario) return;
-            d.classList.remove('is-preloading');
-            d.classList.add('is-preloaded');
-        }, 6000);
+        if (mt) mt.setAttribute('content', dark ? '#191418' : '#e8e3df');
     })();
     </script>
 
@@ -67,10 +62,9 @@
 </head>
 
 <body class="{% block body_class %}{% endblock %}">
-    {% include 'shared/preloader.html' %}
-
     <a class="ar-skip" href="#main">پرش به محتوای اصلی</a>
     <div class="ar-scrollprogress" aria-hidden="true"><i data-ar-scroll-progress></i></div>
+    <div class="ar-toploading" aria-hidden="true"></div>
 
     <div id="ar-page">
         {% include 'shared/navbar_modern.html' %}

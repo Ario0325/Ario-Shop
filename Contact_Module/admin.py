@@ -49,4 +49,8 @@ class ContactInfoAdmin(admin.ModelAdmin):
     )
 
     def has_add_permission(self, request):
-        return not ContactInfo.objects.exists()
+        cached = getattr(request, '_contact_info_exists', None)
+        if cached is None:
+            cached = ContactInfo.objects.exists()
+            request._contact_info_exists = cached
+        return not cached

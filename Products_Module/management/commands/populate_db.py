@@ -4,7 +4,6 @@
 """
 from django.core.management.base import BaseCommand
 from django.db import transaction
-from django.utils import timezone
 from Products_Module.models import Category, Brand, Product, ProductImage, ProductColor, ProductSize, ProductReview
 from Menu_Module.models import MenuItem
 from Contact_Module.models import ContactInfo

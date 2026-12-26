@@ -7,3 +7,5 @@ Pillow>=11.1.0
 whitenoise>=6.6
 argon2-cffi>=23.1
 psycopg[binary]>=3.2
+# Used by Django's built-in RedisCache when REDIS_URL is set in settings.py
+redis>=5.0

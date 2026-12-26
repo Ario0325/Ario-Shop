@@ -6,7 +6,6 @@ from django.http import HttpResponse
 from django.utils.html import format_html
 from django.utils import timezone
 import csv
-import jdatetime
 
 from Core_Module.utils import gregorian_to_jalali, gregorian_to_jalali_long
 from Core_Module.admin_widgets import JalaliDateWidget, JalaliDateTimeWidget

@@ -13,7 +13,6 @@ import asyncio
 import json
 import random
 import statistics
-import sys
 import threading
 import time
 from collections import Counter, defaultdict
@@ -107,7 +106,7 @@ async def one_user(session, base, deadline, rng, lat, statuses, errors, per_path
         t0 = time.perf_counter()
         try:
             async with session.get(base + path, timeout=aiohttp.ClientTimeout(total=30)) as r:
-                body = await r.read()
+                await r.read()
                 dt = (time.perf_counter() - t0) * 1000
                 lat.append(dt)
                 statuses[r.status] += 1

@@ -39,65 +39,18 @@
     };
 
     /* ----------------------------------------------------------------------
-       Preloader
+       Instant unlock (skeleton-first loading replaces the blocking splash).
+       Also cleans legacy classes/nodes if restored from bfcache or cache.
        ---------------------------------------------------------------------- */
     function initPreloader() {
+        root.classList.remove("is-preloading");
+        root.classList.add("is-preloaded");
         var pre = doc.getElementById("ar-preloader");
-        if (!pre) return;
-
+        if (pre && pre.parentNode) pre.parentNode.removeChild(pre);
         var page = doc.getElementById("ar-page");
-        var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        var finished = false;
-
-        var dismiss = function () {
-            if (finished) return;
-            finished = true;
-            pre.classList.add("is-done");
-            root.classList.remove("is-preloading");
-            root.classList.add("is-preloaded");
-            if (page) page.removeAttribute("inert");
-            store.sset("ar-loaded", "1");
-            setTimeout(function () {
-                if (pre.parentNode) pre.parentNode.removeChild(pre);
-            }, 300);
-            doc.dispatchEvent(new CustomEvent("ar:preloaded"));
-        };
-
-        if (!root.classList.contains("is-preloading") || reduce) {
-            dismiss();
-            return;
-        }
-
-        if (page) page.setAttribute("inert", "");
-
-        var fill = $("[data-preload-bar]", pre);
-        var pct = $("[data-preload-pct]", pre);
-        var value = 8;
-        var started = performance.now();
-
-        var paint = function () {
-            if (fill) fill.style.transform = "scaleX(" + (value / 100) + ")";
-            if (pct) pct.textContent = toFa(Math.round(value)) + "٪";
-        };
-
-        paint();
-
-        var ticker = setInterval(function () {
-            var target = clamp(((performance.now() - started) / 200) * 92, 8, 92);
-            if (target > value) { value = target; paint(); }
-        }, 45);
-
-        var finish = function () {
-            if (finished) return;
-            clearInterval(ticker);
-            value = 100;
-            paint();
-            setTimeout(dismiss, 60);
-        };
-
-        /* the loader is decorative: never wait for the full window load */
-        setTimeout(finish, 140);
-        on(window, "load", finish);
+        if (page) page.removeAttribute("inert");
+        store.sset("ar-loaded", "1");
+        doc.dispatchEvent(new CustomEvent("ar:preloaded"));
     }
 
     /* ----------------------------------------------------------------------
@@ -106,7 +59,7 @@
     function paintTheme(theme) {
         root.setAttribute("data-theme", theme);
         var meta = doc.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute("content", theme === "dark" ? "#1d1715" : "#b3aaa4");
+        if (meta) meta.setAttribute("content", theme === "dark" ? "#191418" : "#e8e3df");
         $$("[data-ar-theme-toggle]").forEach(function (btn) {
             var isDark = theme === "dark";
             btn.setAttribute("aria-pressed", isDark ? "true" : "false");
@@ -287,6 +240,35 @@
 
     function topLayer() { return layers[layers.length - 1]; }
 
+    /* Clear any transient skeleton / loading state (bfcache, back button,
+       aborted navigation, offline bail-out). Never enables buttons that were
+       disabled for business reasons. */
+    function clearLoadingStates() {
+        root.classList.remove("ar-nav-loading");
+        $$(".is-loading").forEach(function (el) {
+            el.classList.remove("is-loading");
+            el.removeAttribute("aria-busy");
+            if (el.hasAttribute("data-ar-loading-btn")) {
+                el.disabled = false;
+                el.removeAttribute("data-ar-loading-btn");
+            }
+        });
+        $$("form[data-submitting]").forEach(function (form) {
+            delete form.dataset.submitting;
+            form.removeAttribute("aria-busy");
+        });
+        $$(".ar-plp__main.is-skeleton-loading").forEach(function (main) {
+            main.classList.remove("is-skeleton-loading");
+            main.removeAttribute("aria-busy");
+            $$(".ar-prodgrid--skeleton", main).forEach(function (sk) {
+                if (sk.parentNode) sk.parentNode.removeChild(sk);
+            });
+            $$("[data-ar-catalog-status]", main).forEach(function (s) {
+                if (s.parentNode) s.parentNode.removeChild(s);
+            });
+        });
+    }
+
     function initLayers() {
         doc.addEventListener("click", function (e) {
             var opener = e.target.closest("[data-ar-open]");
@@ -351,17 +333,17 @@
             var restored = e.persisted || (navEntry && navEntry.type === "back_forward");
             if (!restored) return;
 
+            clearLoadingStates();
+
             if (e.persisted) {
                 var pre = doc.getElementById("ar-preloader");
-                if (pre) pre.classList.add("is-done");
+                if (pre && pre.parentNode) pre.parentNode.removeChild(pre);
                 root.classList.remove("is-preloading");
                 root.classList.add("is-preloaded");
                 layers = [];
                 root.classList.remove("ar-layer-open");
                 setPageInert(false);
                 lockScroll(false);
-                $$("form[data-submitting]").forEach(function (form) { delete form.dataset.submitting; });
-                $$(".is-loading").forEach(function (el) { el.classList.remove("is-loading"); });
             }
 
             /* bfcache restores the old DOM, including a cart snapshot that may
@@ -848,6 +830,38 @@
         return toFa(String(n == null ? 0 : n).replace(/\B(?=(\d{3})+(?!\d))/g, "٬"));
     }
 
+    /* Static skeleton templates (zero user input interpolated → XSS-safe). */
+    function cartSkeletonHtml() {
+        var row =
+            '<div class="ar-cartline-sk" aria-hidden="true">' +
+                '<span class="ar-skel ar-skel--thumb"></span>' +
+                '<span class="ar-cartline-sk__lines">' +
+                    '<span class="ar-skel ar-skel--line ar-skel--line-lg"></span>' +
+                    '<span class="ar-skel ar-skel--line ar-skel--line-sm"></span>' +
+                '</span>' +
+                '<span class="ar-skel ar-skel--icon"></span>' +
+            '</div>';
+        return '<div class="ar-cartskel" role="status" aria-label="در حال به‌روزرسانی سبد خرید">' +
+            '<span class="ar-sr-only">در حال به‌روزرسانی سبد خرید…</span>' +
+            row + row + row +
+        '</div>';
+    }
+
+    function suggestSkeletonHtml() {
+        var row =
+            '<div class="ar-suggest__skrow" aria-hidden="true">' +
+                '<span class="ar-skel ar-skel--thumb"></span>' +
+                '<span class="ar-suggest__sklines">' +
+                    '<span class="ar-skel ar-skel--line ar-skel--line-lg"></span>' +
+                    '<span class="ar-skel ar-skel--line ar-skel--line-sm"></span>' +
+                '</span>' +
+            '</div>';
+        return '<div class="ar-suggest__skeleton" role="status" aria-label="در حال جستجو">' +
+            '<span class="ar-sr-only">در حال جستجو…</span>' +
+            row + row + row +
+        '</div>';
+    }
+
     function markCartDrawerStale() {
         $$("[data-ar-cart-panel]").forEach(function (panel) {
             panel.setAttribute("data-stale", "1");
@@ -982,6 +996,13 @@
     function initCartAjax() {
         if (!window.fetch || !window.FormData) return;
 
+        var lastBuybarTap = 0;
+        on(doc, "click", function (e) {
+            if (e.target && e.target.closest && e.target.closest("[data-ar-buybar-add]")) {
+                lastBuybarTap = Date.now();
+            }
+        }, true);
+
         on(doc, "submit", function (e) {
             var form = e.target.closest("[data-ar-cart-add]");
             if (!form) return;
@@ -989,23 +1010,33 @@
 
             e.preventDefault();
             form.dataset.arBusy = "1";
-            var btn = form.querySelector("[data-ar-add-btn]");
-            if (btn) {
-                btn.classList.add("is-loading");
-                btn.disabled = true;
-            }
+
+            var targets = [];
+            var addTarget = function (b) {
+                if (b && b.tagName === "BUTTON" && targets.indexOf(b) === -1) targets.push(b);
+            };
+            addTarget(form.querySelector("[data-ar-add-btn]"));
+            addTarget(e.submitter);
+            if (Date.now() - lastBuybarTap < 800) addTarget(doc.querySelector("[data-ar-buybar-add]"));
+
+            targets.forEach(function (b) {
+                b.classList.add("is-loading");
+                b.setAttribute("aria-busy", "true");
+                b.setAttribute("data-ar-loading-btn", "1");
+                b.disabled = true;
+            });
 
             cartFetch(form.action, form).then(function (out) {
                 var payload = out.payload || {};
                 if (payload.cart) applyCartPayload(payload.cart);
 
                 if (payload.ok) {
-                    flashAdded(btn);
+                    targets.forEach(flashAdded);
                     var notice = payload.notice || {};
                     toast(notice.level === "warning" ? "warning" : "success", "سبد خرید",
                         notice.text || "محصول به سبد خرید اضافه شد.");
                 } else if (out.status === 409) {
-                    flashAdded(btn);
+                    targets.forEach(flashAdded);
                     toast("warning", "موجودی محدود", payload.message || "تعداد درخواستی موجود نیست.");
                 } else {
                     toast("danger", "افزودن نشد", payload.message || "این محصول قابل افزودن نیست.");
@@ -1016,10 +1047,12 @@
                 toast("danger", "خطای ارتباط", "سبد به‌روزرسانی نشد؛ اتصال اینترنت را بررسی کنید.");
             }).then(function () {
                 form.dataset.arBusy = "0";
-                if (btn) {
-                    btn.classList.remove("is-loading");
-                    btn.disabled = false;
-                }
+                targets.forEach(function (b) {
+                    b.classList.remove("is-loading");
+                    b.removeAttribute("aria-busy");
+                    b.disabled = false;
+                    b.removeAttribute("data-ar-loading-btn");
+                });
             });
         });
     }
@@ -1038,11 +1071,19 @@
                 panel._arToken = token;
                 panel.setAttribute("aria-busy", "true");
 
+                /* Mirror the cart-line geometry with skeleton rows while the
+                   fresh drawer HTML arrives; restore on failure so the drawer
+                   is never left blank or stuck on placeholders. */
+                var previousHtml = panel.innerHTML;
+                var list = panel.querySelector("[data-ar-cart-drawer-list]");
+                if (list) list.innerHTML = cartSkeletonHtml();
+
                 fetch(url, {
                     headers: { "X-Requested-With": "XMLHttpRequest", "Accept": "text/html" },
                     credentials: "same-origin",
                     cache: "no-store"
                 }).then(function (res) {
+                    if (!res.ok) throw new Error("cart drawer " + res.status);
                     return res.text();
                 }).then(function (html) {
                     if (token !== panel._arToken) return;
@@ -1063,8 +1104,11 @@
                         }
                     }
                 }).catch(function () {
+                    if (token !== panel._arToken) return;
+                    panel.innerHTML = previousHtml;
                     panel.setAttribute("data-stale", "1");
                     panel.removeAttribute("aria-busy");
+                    initQty();
                 });
             };
 
@@ -1439,6 +1483,7 @@
     function openSuggest(input, panel, html) {
         panel.innerHTML = html;
         panel.hidden = false;
+        panel.removeAttribute("aria-busy");
         input.setAttribute("aria-expanded", "true");
         input.removeAttribute("aria-activedescendant");
         panel._active = -1;
@@ -1446,6 +1491,7 @@
 
     function closeSuggest(input, panel) {
         panel.hidden = true;
+        panel.removeAttribute("aria-busy");
         input.setAttribute("aria-expanded", "false");
         input.removeAttribute("aria-activedescendant");
         panel._active = -1;
@@ -1544,7 +1590,7 @@
             panel.id = (input.id || "ar-suggest-input") + "-panel";
             panel.setAttribute("role", "listbox");
             panel.hidden = true;
-            (form.closest(".ar-omni") || form).appendChild(panel);
+            (form.closest(".ar-omni") || form.closest(".ar-searchpanel") || form).appendChild(panel);
 
             input.setAttribute("role", "combobox");
             input.setAttribute("aria-autocomplete", "list");
@@ -1553,10 +1599,15 @@
 
             var prefix = panel.id.replace(/[^a-zA-Z0-9_-]/g, "");
             var controller = null;
+            var skeletonTimer = 0;
 
+            /* Apple HIG loading guidance: start network immediately, but only
+               mount a skeleton if the response takes longer than 160 ms so fast
+               results never flash a placeholder. Once shown, swap cleanly. */
             var runSearch = function () {
                 var q = input.value.trim();
                 if (q.length < 2) {
+                    clearTimeout(skeletonTimer);
                     var recentHtml = suggestRecentHtml(prefix);
                     if (recentHtml) openSuggest(input, panel, recentHtml);
                     else closeSuggest(input, panel);
@@ -1565,19 +1616,31 @@
 
                 if (controller) controller.abort();
                 controller = window.AbortController ? new AbortController() : null;
-                openSuggest(input, panel, '<div class="ar-suggest__loading" role="status">در حال جستجو…</div>');
+                var activeController = controller;
+                clearTimeout(skeletonTimer);
+                skeletonTimer = setTimeout(function () {
+                    if (activeController.signal && activeController.signal.aborted) return;
+                    if (controller !== activeController || input.value.trim() !== q) return;
+                    openSuggest(input, panel, suggestSkeletonHtml());
+                    panel.setAttribute("aria-busy", "true");
+                }, 160);
 
                 fetch(url + "?q=" + encodeURIComponent(q), {
                     headers: { "X-Requested-With": "XMLHttpRequest", "Accept": "application/json" },
                     credentials: "same-origin",
-                    signal: controller ? controller.signal : undefined
+                    signal: activeController.signal
                 }).then(function (res) {
+                    clearTimeout(skeletonTimer);
                     return res.json();
                 }).then(function (payload) {
+                    if (controller !== activeController) return;
                     if (input.value.trim() !== q) return;
                     openSuggest(input, panel, suggestResultsHtml(payload, prefix));
                 }).catch(function (err) {
+                    clearTimeout(skeletonTimer);
                     if (err && err.name === "AbortError") return;
+                    if (controller !== activeController) return;
+                    panel.removeAttribute("aria-busy");
                     openSuggest(input, panel,
                         '<div class="ar-suggest__empty"><p>پیشنهادها در دسترس نیستند.</p>' +
                         '<a class="ar-suggest__all" href="' + esc(form.action) + '?q=' + encodeURIComponent(q) +
@@ -1589,6 +1652,8 @@
 
             on(input, "input", function () {
                 if (input.value.trim().length < 2) {
+                    clearTimeout(skeletonTimer);
+                    panel.removeAttribute("aria-busy");
                     if (controller) controller.abort();
                 }
                 debounced();
@@ -1683,6 +1748,50 @@
                 if (panel && !panel.hidden) closeSuggest(input, panel);
             });
         });
+    }
+
+    /* ----------------------------------------------------------------------
+       Skeleton catalogue transition (filters, sort, pagination)
+       ---------------------------------------------------------------------- */
+    var catalogLoadTimer = 0;
+
+    function showCatalogSkeleton() {
+        var main = $(".ar-plp__main");
+        if (!main) return;
+
+        root.classList.add("ar-nav-loading");
+        clearTimeout(catalogLoadTimer);
+        catalogLoadTimer = setTimeout(clearLoadingStates, 12000);
+        if (main.classList.contains("is-skeleton-loading")) return;
+
+        main.classList.add("is-skeleton-loading");
+        main.setAttribute("aria-busy", "true");
+
+        var grid = main.querySelector(".ar-prodgrid");
+        if (grid) {
+            var count = grid.children ? grid.children.length : 8;
+            count = Math.max(2, Math.min(count || 8, 24));
+            var card =
+                '<div class="ar-skel-card" aria-hidden="true">' +
+                    '<span class="ar-skel ar-skel-card__media"></span>' +
+                    '<span class="ar-skel-card__body">' +
+                        '<span class="ar-skel ar-skel--line ar-skel--line-lg"></span>' +
+                        '<span class="ar-skel ar-skel--line ar-skel--line-sm"></span>' +
+                    '</span>' +
+                '</div>';
+            var sk = doc.createElement("div");
+            sk.className = "ar-prodgrid ar-prodgrid--skeleton";
+            sk.setAttribute("aria-hidden", "true");
+            sk.innerHTML = new Array(count + 1).join(card);
+            grid.parentNode.insertBefore(sk, grid.nextSibling);
+        }
+
+        var status = doc.createElement("p");
+        status.className = "ar-sr-only";
+        status.setAttribute("role", "status");
+        status.setAttribute("data-ar-catalog-status", "1");
+        status.textContent = "در حال به‌روزرسانی فهرست محصولات…";
+        main.appendChild(status);
     }
 
     /* ----------------------------------------------------------------------
@@ -1783,14 +1892,16 @@
             });
 
             on(form, "submit", function () {
-                var main = $(".ar-plp__main");
-                if (main) main.setAttribute("aria-busy", "true");
-                var btn = $('button[type="submit"]', form);
-                if (btn) {
-                    btn.classList.add("is-loading");
-                    btn.disabled = true;
-                }
+                while (layers.length) closeLayer(layers[layers.length - 1].el);
+                showCatalogSkeleton();
             });
+        });
+
+        /* Pagination & filter chip navigation also transition through skeletons */
+        on(doc, "click", function (e) {
+            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            var link = e.target && e.target.closest ? e.target.closest(".ar-plp__main .pagination a, .ar-plp__main .page-link, .ar-activefilters a.ar-chip") : null;
+            if (link && link.href && link.origin === window.location.origin) showCatalogSkeleton();
         });
 
         paintBadge(countApplied(forms[0]));
@@ -2004,7 +2115,10 @@
 
                 form.dataset.submitting = "1";
                 var btn = form.querySelector("[data-ar-submit]") || form.querySelector('button[type="submit"]');
-                if (btn) btn.classList.add("is-loading");
+                if (btn) {
+                    btn.classList.add("is-loading");
+                    btn.setAttribute("aria-busy", "true");
+                }
                 form.setAttribute("aria-busy", "true");
             });
         });
@@ -2013,10 +2127,14 @@
             var form = e.target;
             if (!form || form.tagName !== "FORM" || e.defaultPrevented) return;
             if (form.hasAttribute("data-ar-validate")) return;
+            if (form.hasAttribute("data-ar-cart-add")) return;
             if (form.dataset.submitting === "1") { e.preventDefault(); return; }
             form.dataset.submitting = "1";
             var btn = e.submitter || form.querySelector("[data-ar-submit]") || form.querySelector('button[type="submit"]');
-            if (btn) btn.classList.add("is-loading");
+            if (btn) {
+                btn.classList.add("is-loading");
+                btn.setAttribute("aria-busy", "true");
+            }
         });
     }
 
@@ -2233,10 +2351,15 @@
             var setCell = function (el, text) {
                 if (!el || el.textContent === text) return;
                 el.textContent = text;
-                if (reduceMotion.matches) return;
-                el.classList.remove("is-tick");
-                void el.offsetWidth;
-                el.classList.add("is-tick");
+                if (reduceMotion.matches || !el.animate) return;
+                /* Web Animations on transform/opacity: zero forced reflow, zero class churn */
+                el.animate(
+                    [
+                        { transform: "translateY(-3px)", opacity: 0.55 },
+                        { transform: "translateY(0)", opacity: 1 }
+                    ],
+                    { duration: 240, easing: "cubic-bezier(.16, 1, .3, 1)" }
+                );
             };
 
             var tick = function () {
@@ -2337,14 +2460,30 @@
        Print + misc
        ---------------------------------------------------------------------- */
     function initMisc() {
+        /* Scroll-hover guard (Shopify/Apple 60fps pattern): while the page is
+           actively scrolling, card hover side effects (image swap, lift) stay
+           paused and resume 120ms after scrolling settles. Pointer events stay
+           enabled the whole time so no click or tap is ever swallowed. */
+        var scrollGuardTimer = 0;
+        var scrolling = false;
+        on(window, "scroll", function () {
+            if (!scrolling) {
+                scrolling = true;
+                root.classList.add("ar-scrolling");
+            }
+            clearTimeout(scrollGuardTimer);
+            scrollGuardTimer = setTimeout(function () {
+                scrolling = false;
+                root.classList.remove("ar-scrolling");
+            }, 120);
+        }, { passive: true });
+
         $$("[data-ar-autosubmit]").forEach(function (field) {
             on(field, "change", function () {
                 if (!field.form) return;
-                var main = $(".ar-plp__main");
-                if (main) main.setAttribute("aria-busy", "true");
-                var btn = $('button[type="submit"]', field.form);
-                if (btn) btn.classList.add("is-loading");
-                field.form.submit();
+                showCatalogSkeleton();
+                if (typeof field.form.requestSubmit === "function") field.form.requestSubmit();
+                else field.form.submit();
             });
         });
 
@@ -2371,18 +2510,31 @@
        Image load + shimmer
        ---------------------------------------------------------------------- */
     function initImages() {
+        var hasIO = "IntersectionObserver" in window;
         $$("img[data-ar-img]").forEach(function (img) {
             var media = img.closest(".product-media");
-            /* Above-the-fold cards load eagerly (loading="eager" +
-               fetchpriority="high"): they paint as soon as the bytes arrive,
-               never behind a shimmer/opacity gate. Lazy images keep the
-               shimmer until their own load event fires — calling decode() on
-               them here would force every off-screen image to download at
-               once and defeat native lazy loading. */
+            /* Above-the-fold cards load eagerly and paint directly. Lazy
+               off-screen images never run an infinite shimmer until they come
+               within 300px of the viewport — that keeps off-screen compositor
+               layers and animations at zero during scrolling. */
             var eager = img.loading === "eager" || img.getAttribute("fetchpriority") === "high";
-            if (media && !eager) media.classList.add("is-loading");
+            var doneCalled = false;
+            var safetyTimer = 0;
+            var activated = eager || !media || !hasIO;
+
+            function activateSkeleton() {
+                if (activated || doneCalled || !media) return;
+                activated = true;
+                if (img.complete) { done(); return; }
+                media.classList.add("is-loading");
+                clearTimeout(safetyTimer);
+                safetyTimer = setTimeout(done, 8000);
+            }
 
             function done() {
+                if (doneCalled) return;
+                doneCalled = true;
+                clearTimeout(safetyTimer);
                 img.classList.add("is-ready");
                 if (media) media.classList.remove("is-loading");
             }
@@ -2393,6 +2545,16 @@
             }
             on(img, "load", done);
             on(img, "error", done);
+
+            if (!activated) {
+                var io = new IntersectionObserver(function (entries) {
+                    if (entries[0].isIntersecting) {
+                        io.disconnect();
+                        activateSkeleton();
+                    }
+                }, { rootMargin: "300px 0px 300px 0px" });
+                io.observe(media);
+            }
         });
     }
 

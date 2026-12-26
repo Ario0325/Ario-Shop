@@ -7,7 +7,7 @@ import csv
 
 from .models import Category, Brand, Product, ProductImage, ProductColor, ProductSize, ProductReview
 
-from Core_Module.utils import gregorian_to_jalali, gregorian_to_jalali_long
+from Core_Module.utils import gregorian_to_jalali_long
 from Core_Module.admin_widgets import JalaliDateWidget, JalaliDateTimeWidget
 from Core_Module.admin_filters import DateRangeFilter, StockLevelFilter, PriceRangeFilter
 from Core_Module.admin_mixins import ImageOptimizationFeedbackMixin

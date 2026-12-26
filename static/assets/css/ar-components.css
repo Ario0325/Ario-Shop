@@ -240,23 +240,57 @@ a.ar-btn:not(.ar-btn--link):focus-visible { color: var(--btn-fg); }
 .ar-btn--icon { width: 46px; min-width: 46px; padding: 0; }
 
 .ar-btn:disabled,
-.ar-btn[aria-disabled="true"],
-.ar-btn.is-loading {
+.ar-btn[aria-disabled="true"] {
     opacity: .55;
     pointer-events: none;
 }
 
-.ar-btn.is-loading { color: transparent !important; }
+/* Skeleton loading: keep button dimensions + accessible name, show a shimmer bar
+   instead of a spinning indicator. */
+.ar-btn.is-loading {
+    opacity: 1;
+    pointer-events: none;
+    cursor: progress;
+}
+.ar-btn.is-loading > i,
+.ar-btn.is-loading > svg {
+    opacity: 0 !important;
+}
+.ar-btn.is-loading {
+    color: transparent !important;
+}
 .ar-btn.is-loading::before {
     content: "";
     position: absolute;
-    width: 18px;
-    height: 18px;
-    border: 2px solid currentColor;
-    border-top-color: transparent;
-    border-radius: 50%;
-    color: var(--btn-fg);
-    animation: arSpin .7s linear infinite;
+    top: 50%;
+    left: 50%;
+    z-index: 2;
+    width: min(56%, 92px);
+    height: 9px;
+    border: 0;
+    border-radius: var(--r-pill, 999px);
+    background: currentColor;
+    color: rgba(255, 255, 255, .82);
+    transform: translate(-50%, -50%);
+    animation: arSkelPulse 1.05s ease-in-out infinite;
+    pointer-events: none;
+}
+.ar-btn--outline.is-loading::before,
+.ar-btn--ghost.is-loading::before,
+.ar-btn--glass.is-loading::before {
+    background: rgba(70, 35, 56, .28);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .25);
+}
+[data-theme="dark"] .ar-btn--outline.is-loading::before,
+[data-theme="dark"] .ar-btn--ghost.is-loading::before {
+    background: rgba(255, 245, 235, .28);
+}
+@keyframes arSkelPulse {
+    0%, 100% { opacity: .38; transform: translate(-50%, -50%) scaleX(.86); }
+    50% { opacity: .95; transform: translate(-50%, -50%) scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ar-btn.is-loading::before { animation: none; opacity: .8; }
 }
 
 /* --------------------------------------------------------------------------
@@ -769,29 +803,45 @@ html:not(.ar-js) [data-ar-tabs] .ar-panel[hidden] { display: block; }
 
 .ar-product .product-media > a { display: block; height: 100%; }
 
+/* Skeleton underlay: sits beneath the image (z-index 0 vs image z-index 1) so a
+   decoded image never fades in from opacity 0, and shimmer moves via transform. */
 .ar-product .product-media::before {
     content: "";
     position: absolute;
     inset: 0;
-    z-index: 1;
-    background: linear-gradient(100deg, var(--surface-3) 30%, var(--surface-2) 48%, var(--surface-3) 66%);
-    background-size: 220% 100%;
+    z-index: 0;
+    background: var(--skel-bg, var(--paper-2));
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--t-base) var(--ease);
 }
-.ar-product .product-media.is-loading::before {
-    opacity: 1;
-    animation: arShimmer 1.25s linear infinite;
+.ar-product .product-media::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 0;
+    width: 62%;
+    background: linear-gradient(100deg, transparent 0%, var(--skel-shine, rgba(255, 255, 255, .72)) 50%, transparent 100%);
+    opacity: 0;
+    transform: translate3d(-110%, 0, 0);
+    pointer-events: none;
 }
-.ar-product .product-media.is-loading .product-image { opacity: 0; }
+.ar-product .product-media.is-loading { background: var(--skel-bg, var(--paper-2)); }
+.ar-product .product-media.is-loading::before,
+.ar-product .product-media.is-loading::after { opacity: 1; }
+.ar-product .product-media.is-loading::after {
+    animation: arSkelSweep 1.3s cubic-bezier(.4, 0, .2, 1) infinite;
+}
+.ar-product .product-image { z-index: 1; }
+.ar-product .product-media.is-loading .product-image { opacity: 1; }
 .ar-product .product-image.is-ready { opacity: 1; }
-@keyframes arShimmer {
-    from { background-position: 130% 0; }
-    to { background-position: -30% 0; }
+@keyframes arSkelSweep {
+    from { transform: translate3d(-110%, 0, 0); }
+    to { transform: translate3d(270%, 0, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
-    .ar-product .product-media.is-loading::before { animation: none; }
+    .ar-product .product-media.is-loading::after { animation: none; }
 }
 
 .ar-product .product-image,
@@ -910,22 +960,30 @@ html:not(.ar-js) [data-ar-tabs] .ar-panel[hidden] { display: block; }
     border-color: transparent;
     color: #fff;
 }
-.ar-product .btn-product.is-loading {
+.ar-product .btn-product.is-loading,
+.ar-product .btn-product.is-loading:disabled {
     position: relative;
+    opacity: 1;
     color: transparent;
     pointer-events: none;
+    cursor: progress;
 }
+.ar-product .btn-product.is-loading > i,
+.ar-product .btn-product.is-loading > svg { opacity: 0; }
 .ar-product .btn-product.is-loading::before {
     content: "";
     position: absolute;
-    width: 16px;
-    height: 16px;
-    border: 2px solid var(--on-brand);
-    border-top-color: transparent;
-    border-radius: 50%;
-    animation: arSpin .7s linear infinite;
+    top: 50%;
+    left: 50%;
+    width: 18px;
+    height: 7px;
+    border: 0;
+    border-radius: 999px;
+    background: currentColor;
+    color: #ffffff;
+    transform: translate(-50%, -50%);
+    animation: arSkelPulse 1s ease-in-out infinite;
 }
-[data-theme="dark"] .ar-product .btn-product.is-loading::before { border-color: var(--accent-ink); border-top-color: transparent; }
 
 @keyframes arBump {
     0% { transform: scale(1); }
@@ -935,7 +993,7 @@ html:not(.ar-js) [data-ar-tabs] .ar-panel[hidden] { display: block; }
 .is-bump { animation: arBump 450ms var(--ease-spring); }
 @media (prefers-reduced-motion: reduce) {
     .is-bump { animation: none; }
-    .ar-product .btn-product.is-loading::before { animation-duration: 1.4s; }
+    .ar-product .btn-product.is-loading::before { animation: none; }
 }
 
 .ar-product .product-body {

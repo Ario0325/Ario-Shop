@@ -3,6 +3,9 @@ from .seo import absolute_url, site_base_url
 
 
 def site_settings(request):
+    # Storefront-only singleton; admin templates never read this key.
+    if request.path.startswith('/admin'):
+        return {}
     return {
         'site_settings': SiteSetting.load(),
     }
@@ -15,6 +18,8 @@ def seo(request):
     values; everything else (product detail, home, static pages) can use the
     clean path without query parameters.
     """
+    if request.path.startswith('/admin'):
+        return {}
     match = getattr(request, 'resolver_match', None)
     namespace = getattr(match, 'namespace', '') or ''
     private = namespace in ('cart', 'accounts')
