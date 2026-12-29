@@ -148,7 +148,9 @@
         <div class="ar-glass-promos" aria-label="پیشنهادهای منتخب آریو شاپ">
             <a class="ar-glass-promo" href="{{ shop_url }}?sort=price_low" data-ar-reveal data-ar-delay="1">
                 <span class="ar-glass-promo__media">
-                    <img src="{% static 'assets/images/v2/bento-edit.webp' %}" alt="کیف حصیری تابستانی" width="370" height="320" loading="lazy" decoding="async">
+                    <img src="{% static 'assets/images/v2/bento-edit.webp' %}"
+                         srcset="{% static 'assets/images/v2/bento-edit-220.webp' %} 220w, {% static 'assets/images/v2/bento-edit.webp' %} 370w"
+                         sizes="(max-width: 720px) 54vw, 370px" alt="کیف حصیری تابستانی" width="370" height="320" loading="lazy" decoding="async">
                 </span>
                 <span class="ar-glass-promo__arrow" aria-hidden="true"><i class="icon-angle-left"></i></span>
                 <span class="ar-glass-promo__body">
@@ -158,7 +160,9 @@
             </a>
             <a class="ar-glass-promo" href="{{ shop_url }}?sort=rating" data-ar-reveal data-ar-delay="2">
                 <span class="ar-glass-promo__media">
-                    <img src="{% static 'assets/images/v2/hero-main.webp' %}" alt="بافت تور و پارچه کالکشن آریو" width="370" height="320" loading="lazy" decoding="async">
+                    <img src="{% static 'assets/images/v2/hero-main.webp' %}"
+                         srcset="{% static 'assets/images/v2/hero-main-420.webp' %} 420w, {% static 'assets/images/v2/hero-main-640.webp' %} 640w, {% static 'assets/images/v2/hero-main.webp' %} 778w"
+                         sizes="(max-width: 720px) 54vw, 370px" alt="بافت تور و پارچه کالکشن آریو" width="370" height="320" loading="lazy" decoding="async">
                 </span>
                 <span class="ar-glass-promo__arrow" aria-hidden="true"><i class="icon-angle-left"></i></span>
                 <span class="ar-glass-promo__body">
