@@ -493,11 +493,23 @@ mkdir -p static/css static/js
 رابط کاربری فعلی روی لایه‌های `ar-*` در `static/assets/css` و `static/assets/js` ساخته شده است
 (پالت plum / sand / peach دست‌نخورده باقی مانده است).
 
-### 13.1 ترتیب بارگذاری لایه‌ها (در `templates/shared/style.html`)
+### 13.1 خط لوله‌ی دارایی‌ها و ترتیب بارگذاری
+
+منبع‌ها دست‌نویس می‌مانند، اما مرورگر مستقیماً آن‌ها را لینک نمی‌کند. `python tools/build_assets.py` (پیش از هر دیپلوی) این خروجی‌ها را می‌سازد:
+
+| خروجی | نقش |
+|------|-----|
+| `static/assets/css/ario.bundle.min.css` | همه‌ی لایه‌ها به ترتیب آبشاری زیر، مینیفای‌شده؛ در `style.html` با `<link rel="preload" as="style" data-ar-full-css>` + اسکریپت inline (nonce) به‌صورت async اعمال می‌شود |
+| `templates/shared/ar-critical.css` | قواعد CSS بالای صفحه (موبایل/تبلت/دسکتاپ، تم روشن/تیره) برای صفحات عمومی و احراز هویت‌شده؛ با تگ `{% critical_css %}` (در `Core_Module/templatetags/asset_tags.py`) در `<head>` درون‌خطی می‌شود و URLهای `__AR_STATIC__` را از طریق `staticfiles_storage` (هش‌دار در تولید) حل می‌کند |
+| `static/assets/js/ar.min.js`، `ar-motion.min.js` | نسخه‌ی مینیفای `ar.js` و `ar-motion.js` (esbuild) |
+
+ترتیب آبشاری منبع‌ها (و باندل):
 
 ```
-ario-icons.css → ar-tokens.css → ar-core.css → ar-components.css → ar-pages.css → ar-motion.css
+ario-icons.css → ar-tokens.css → ar-core.css → ar-components.css → ar-pages.css → ar-motion.css → ar-glass.css
 ```
+
+پس از اعمال باندل، اسکریپت `style.html` تگ `<style data-ar-critical>` را حذف می‌کند تا فقط یک آبشار در موتور استایل بماند؛ بازدیدکننده بدون JS از طریق `<noscript>` همان باندل را می‌گیرد. فونت‌ها با `python tools/subset_fonts.py` به بازه‌های فارسی/لاتین زیرمجموعه شده‌اند (بدون hinting). تست `Core_Module/tests/test_assets.py` کهنگی خروجی‌ها و سیم‌کشی قالب‌ها را تضمین می‌کند.
 
 | فایل | نقش |
 |------|-----|

@@ -33,7 +33,8 @@ Django (PythonAnywhere) -> Cloudflare Worker (ario-shop-proxy) -> n8n Cloud -> G
 2. قرار دادن محیط تولید در `~/pa.env` بیرون از ریپو (`DEBUG=False`، `DJANGO_SECRET_KEY`، `DB_ENGINE=sqlite3`، `SITE_BASE_URL`، تنظیمات ایمیل و `N8N_*`). فایل WSGI همین را می‌خواند، پس نیازی به `~/Ario/.env` نیست.
 3. ساخت virtualenv با Python 3.13 (`python3.13 -m venv venv`) و اجرای `pip install -r requirements.txt`.
 4. اجرای `python manage.py migrate`، `python manage.py collectstatic --noinput` و `python manage.py warm_thumbs`.
-5. کپی `deploy/pythonanywhere/wsgi.py` روی `/var/www/n8ncloudflare0325_pythonanywhere_com_wsgi.py`، نگاشت `/static/` به `~/Ario/staticfiles` و `/media/` به `~/Ario/media` در تب Web.
-6. Reload در تب Web و بررسی با `python manage.py check --deploy` (و در صورت نیاز یک Reload دیگر تا نگاشت‌های استاتیک/مدیا فعال شوند).
+5. کپی `deploy/pythonanywhere/wsgi.py` روی `/var/www/n8ncloudflare0325_pythonanywhere_com_wsgi.py` و در تب Web فقط نگاشت `/media/` به `~/Ario/media` را ثبت کنید. نگاشت `/static/` را اضافه نکنید: WhiteNoise فایل‌های استاتیک (هش‌دار، فشرده، با `Cache-Control: immutable`) را از `~/Ario/staticfiles` سرو می‌کند و نگاشت PythonAnywhere این هدرها را از بین می‌برد.
+6. Reload در تب Web و بررسی با `python manage.py check --deploy` (و در صورت نیاز یک Reload دیگر تا نگاشت `/media/` فعال شود).
+7. اگر CSS/JS منبع تغییر کرده، پیش از commit روی سیستم محلی `python tools/build_assets.py` را اجرا کنید (باندل CSS، JS مینیفای و CSS بحرانی درون‌خطی را می‌سازد).
 
 جزئیات کامل و مقادیر فعلی (n8n، Worker، ربات تلگرام، ایمیل) فقط در `GO-LIVE.md` نگهداری می‌شود.

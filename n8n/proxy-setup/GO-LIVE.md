@@ -60,8 +60,8 @@ application = get_wsgi_application()
 ```
 
 - Static files:
-  - `/static/` → `/home/n8ncloudflare0325/Ario/staticfiles`
-  - `/media/` → `/home/n8ncloudflare0325/Ario/media`
+  - `/static/` → **در تب Web نگاشت ندهید**؛ WhiteNoise (با `CompressedManifestStaticFilesStorage`) فایل‌های استاتیک را از `staticfiles/` با هدر `Cache-Control: immutable` و فشرده‌سازی gzip/br سرو می‌کند. نگاشت `/static/` در PythonAnywhere این هدرها را حذف می‌کند و امتیاز «Use efficient cache lifetimes» در PageSpeed را پایین می‌آورد.
+  - `/media/` → `/home/n8ncloudflare0325/Ario/media` (فایل‌های آپلودی کاربران؛ باید نگاشت بماند)
   - نکته: بعد از تغییر نگاشت‌ها یا اولین clone، حتماً **Reload** بزنید؛ وگرنه مسیر `/media/` به اپ Django می‌رسد و ۴۰۴ برمی‌گرداند.
 - فایل محیط تولید در `/home/n8ncloudflare0325/pa.env` آماده است (شامل DEBUG=False، SECRET_KEY تولیدی، دامنه جدید، ایمیل و آدرس‌های ورکر جدید).
 
@@ -95,9 +95,9 @@ deactivate
 cp ~/Ario/deploy/pythonanywhere/wsgi.py /var/www/n8ncloudflare0325_pythonanywhere_com_wsgi.py
 ```
 
-سپس در تب **Web** روی **Reload** بزنید (بدون Reload، نگاشت `/media/` و `/static/` فعال نمی‌شود و `/media/...` با ۴۰۴ برمی‌گردد).
+سپس در تب **Web** روی **Reload** بزنید (بدون Reload، نگاشت `/media/` فعال نمی‌شود و `/media/...` با ۴۰۴ برمی‌گردد).
 
-> به‌روزرسانی بعدی: `cd ~/Ario && git pull && source venv/bin/activate && pip install -r requirements.txt && python manage.py migrate && python manage.py collectstatic --noinput` و Reload.
+> به‌روزرسانی بعدی: `cd ~/Ario && git pull && source venv/bin/activate && pip install -r requirements.txt && python manage.py migrate && python manage.py collectstatic --noinput` و Reload. اگر فایل‌های CSS/JS منبع (`static/assets/css/ar-*.css`، `static/assets/js/ar*.js`) تغییر کرده‌اند، پیش از commit روی سیستم محلی `python tools/build_assets.py` را اجرا کنید (باندل، JS مینیفای و CSS بحرانی را بازمی‌سازد؛ تست `Core_Module.tests.test_assets` کهنگی را می‌گیرد).
 >
 > نکته: `~/pa.env` بیرون از ریپو است و توسط WSGI خوانده می‌شود؛ نیازی به کپی آن به `~/Ario/.env` نیست. `venv/` و `staticfiles/` در `.gitignore` هستند و `git pull` مزاحمشان نمی‌شود.
 
