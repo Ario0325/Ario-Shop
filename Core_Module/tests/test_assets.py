@@ -114,6 +114,14 @@ class TemplateWiringTests(SimpleTestCase):
         for legacy in ('ar-glass.css', 'ar-pages.css', 'ar-components.css', 'ar-tokens.css'):
             self.assertNotIn(legacy, tpl)
 
+    def test_style_template_renders_critical_css_once(self):
+        # HTML comments still evaluate Django tags, so a literal {% critical_css %}
+        # inside <!-- ... --> would inline the whole critical sheet twice.
+        from django.template import Context, Template
+        out = Template("{% include 'shared/style.html' %}").render(Context())
+        self.assertEqual(out.count('<style'), 1)
+        self.assertEqual(out.count(f'{CRITICAL_MARKER}="'), 1)
+
     def test_script_template_uses_minified_scripts(self):
         tpl = SCRIPT_TPL.read_text(encoding='utf-8')
         self.assertIn("assets/js/ar.min.js", tpl)
