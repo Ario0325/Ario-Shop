@@ -1795,7 +1795,7 @@ a.ar-hero-slide__caption:hover .ar-hero-slide__more i { transform: translateX(-4
     border-radius: 36px;
     background:
         linear-gradient(to right, rgba(24, 18, 16, .82), rgba(24, 18, 16, .48) 58%, rgba(24, 18, 16, .2)),
-        url("../images/glass/aurora-silk.webp") center / cover no-repeat;
+        url("../images/glass/aurora-silk-960.webp") center / cover no-repeat;
     box-shadow: var(--glass-shadow), var(--glass-inset);
     color: #fff;
 }
@@ -1847,7 +1847,7 @@ a.ar-hero-slide__caption:hover .ar-hero-slide__more i { transform: translateX(-4
     content: "";
     position: absolute;
     inset: 0;
-    background: url("../images/glass/aurora-silk.webp") center / cover no-repeat;
+    background: url("../images/glass/aurora-silk-960.webp") center / cover no-repeat;
     opacity: .16;
     pointer-events: none;
 }
@@ -4233,7 +4233,7 @@ a.ar-hero-slide__caption { bottom: clamp(58px, 5vw, 74px); }
     border-radius: 34px;
     background:
         linear-gradient(105deg, rgba(42, 22, 35, .94) 0%, rgba(62, 30, 50, .88) 52%, rgba(62, 30, 50, .46) 100%),
-        url("../images/glass/aurora-silk.webp") center / cover no-repeat;
+        url("../images/glass/aurora-silk-960.webp") center / cover no-repeat;
     box-shadow: 0 30px 64px -30px rgba(48, 20, 40, .52), inset 0 1px 0 rgba(255, 255, 255, .24);
 }
 .ar-join__title { text-shadow: none; }

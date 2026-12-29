@@ -1,17 +1,11 @@
-const CACHE_NAME = 'ario-shop-v27';
+const CACHE_NAME = 'ario-shop-v28';
 // Text font weights stay out of the install list: they are cached on first use
 // by cacheFirst below, which keeps the install fast and light on mobile data.
 const STATIC_ASSETS = [
-    '/static/assets/css/ario-icons.css',
-    '/static/assets/css/ar-tokens.css',
-    '/static/assets/css/ar-core.css',
-    '/static/assets/css/ar-components.css',
-    '/static/assets/css/ar-pages.css',
-    '/static/assets/css/ar-motion.css',
-    '/static/assets/css/ar-glass.css',
+    '/static/assets/css/ario.bundle.min.css',
     '/static/assets/fonts/molla0ab2.woff2',
-    '/static/assets/js/ar.js',
-    '/static/assets/js/ar-motion.js',
+    '/static/assets/js/ar.min.js',
+    '/static/assets/js/ar-motion.min.js',
     '/static/assets/images/icons/android-chrome-192x192.png',
     '/static/assets/images/icons/android-chrome-256x256.png',
     '/static/assets/images/icons/icon-512x512.png',
@@ -23,6 +17,7 @@ const STATIC_ASSETS = [
     '/static/assets/images/glass/aurora-silk-960.webp',
     '/static/assets/images/glass/silver-silk-960.webp',
     '/static/assets/images/glass/hero-model-640.webp',
+    '/static/assets/images/glass/hero-model-800.webp',
 ];
 
 self.addEventListener('install', (event) => {

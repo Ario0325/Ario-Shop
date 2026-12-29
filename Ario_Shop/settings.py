@@ -196,8 +196,9 @@ else:
             'LOCATION': 'unique-snowflake',
             'KEY_PREFIX': 'ario',
             'OPTIONS': {
-                # ~100 KB per cached HTML page; keep worst-case memory bounded.
-                'MAX_ENTRIES': 300,
+                # Each cached page embeds the inlined critical CSS (~250 KB);
+                # cap the entries so worst-case memory stays bounded.
+                'MAX_ENTRIES': 150,
             }
         }
     }
