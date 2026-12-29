@@ -17,8 +17,8 @@
          second layout pass happens mid-boot. No-JS visitors get the blocking
          stylesheet via <noscript>. -->
     {% critical_css %}
-    <link rel="preload" as="style" href="{% static 'assets/css/ario.bundle.min.css' %}?v=2026-12-28a" data-ar-full-css>
-    <noscript><link rel="stylesheet" href="{% static 'assets/css/ario.bundle.min.css' %}?v=2026-12-28a"></noscript>
+    <link rel="preload" as="style" href="{% static 'assets/css/ario.bundle.min.css' %}?v=2026-12-29a" data-ar-full-css>
+    <noscript><link rel="stylesheet" href="{% static 'assets/css/ario.bundle.min.css' %}?v=2026-12-29a"></noscript>
     <script nonce="{{ request.csp_nonce }}">
     (function () {
         var link = document.querySelector('link[data-ar-full-css]');

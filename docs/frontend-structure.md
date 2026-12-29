@@ -531,7 +531,7 @@ ario-icons.css → ar-tokens.css → ar-core.css → ar-components.css → ar-pa
 ### 13.2 `static/assets/css/ar-motion.css`
 
 بخش‌های اصلی:
-1. **View Transitions**: `@view-transition { navigation: auto }`، نام مشترک `ar-product-hero` برای تصویر کارت ↔ گالری محصول، نام‌های پایدار هدر و ناوبری پایین؛ و **چرخش تم با آشکارسازی دایره‌ای** (کلاس `html.ar-theme-vt` + `clip-path` روی `::view-transition-new(root)` که `ar.js` با WAAPI اجرا می‌کند).
+1. **View Transitions**: `@view-transition { navigation: auto }`، نام مشترک `ar-product-hero` برای تصویر کارت ↔ گالری محصول، نام‌های پایدار هدر و ناوبری پایین؛ در گذار بین صفحه‌ها اسنپ‌شات صفحه‌ی قدیمی کاملاً مات زیر صفحه‌ی جدید می‌ماند (تا پس‌زمینه‌ی تیره‌ی مرورگر هنگام کراس‌فید دیده نشود)؛ و **چرخش تم با آشکارسازی دایره‌ای** (کلاس `html.ar-theme-vt` + `clip-path` روی `::view-transition-new(root)` که `ar.js` با WAAPI و ۵۶۰ms اجرا می‌کند؛ در همین حالت نام‌های view-transition هدر/ناوبری پایین/تصویر محصول حذف می‌شوند تا کل صفحه یک‌دست آشکار شود).
 2. **ورود هیرو**: هماهنگ‌سازی CSS برای تصویر، پرده، فلگ، تیتر خطی (`.ar-line > span`) و حلقه‌های پنل؛ از اولین رنگ‌آمیزی اجرا می‌شود.
 3. **کورئوگرافی اسکرول**: `data-ar-reveal="head" | "product"` با استگر غیریکنواخت و کوتاه‌شونده (`--ar-delay-ms`؛ ۰، ۴۲، ۷۸، ۱۰۸، ۱۳۲، ۱۵۰ms) و **دریفت اسکرول‌محور تصاویر ادیتوریال** (`.ar-split__story img`, `.ar-cat__media img`) با `animation-timeline: view()` و ویژگی‌های `scale`/`translate` (ترکیب‌پذیر با زوم هاور، فقط در مرورگرهای پشتیبان و بدون reduced-motion).
 4. **هدر و ناوبری**: نشانگر مرکب منو (`.ar-nav-ink` با `--ink-x/--ink-w`)، استگر ستون‌های مگامنو، جابه‌جایی فنری آیکون تم؛ **قرص لغزان ناوبری پایین موبایل** (`.ar-bnav__ink` با `--bnav-x/--bnav-y`) که با آیتم فعال هم‌تراز می‌شود و هنگام باز بودن جستجو/سبد موقتاً به همان دکمه می‌رود.
@@ -555,13 +555,15 @@ ario-icons.css → ar-tokens.css → ar-core.css → ar-components.css → ar-pa
 - `initGalleryZoom` — زوم گالری محصول با هاور (فقط اشاره‌گر دقیق).
 - `initScrollRing` — پیشرفت اسکرول روی دکمه‌ی بازگشت به بالا.
 - `initProductHeroTransition` — تخصیص `view-transition-name` هنگام کلیک روی کارت محصول.
+- `initHeroSlider` — اسلایدر هیرو: کراس‌فید خودکار هر ۶ ثانیه (بدون دکمه‌ی توقف/نوار کنترل؛ فقط با پنهان‌شدن تب متوقف می‌شود)؛ کشیدن لمسی و کلیدهای جهت‌دار فقط شمارش را از نو شروع می‌کنند.
 - `initMarqueeToggle` — دکمه‌ی توقف/پخش نوار اطلاع‌رسانی (`aria-pressed`).
 
 ### 13.4 نکات `ar.js`
 
 - پری‌لودر پس از `dismiss` رویداد `ar:preloaded` را روی `document` می‌فرستد و کلاس `is-preloaded` را به `<html>` اضافه می‌کند.
 - `initReveal` آیتم‌های داخل ریل‌های افقی (`[data-ar-shelf]`, `.ar-cats`) را با مشاهده‌ی خود ریل آزاد می‌کند تا کارت‌های خارج از دید افقی هرگز نامرئی نمانند؛ تاخیر گروه‌ها را به‌صورت غیریکنواخت در `--ar-delay-ms` می‌نویسد.
-- `initTheme` جابه‌جایی تم را (در صورت پشتیبانی مرورگر و نبود reduced-motion) داخل `document.startViewTransition` انجام می‌دهد و کلاس `ar-theme-vt` را تا پایان ترنزیشن نگه می‌دارد؛ `paintTheme` متای `theme-color` را هم به‌روز می‌کند.
+- `initTheme` جابه‌جایی تم را (در صورت پشتیبانی مرورگر و نبود reduced-motion) داخل `document.startViewTransition` انجام می‌دهد و کلاس `ar-theme-vt` را تا پایان ترنزیشن نگه می‌دارد؛ `paintTheme` متای `theme-color` و `color-scheme` را هم به‌روز می‌کند.
+- اسکریپت درون‌خطی `base.html` پیش از اولین رنگ‌آمیزی، تم را قطعی می‌کند: `data-theme` همیشه صریحاً روی `light` یا `dark` تنظیم می‌شود (نه فقط `dark`) و `meta[name="color-scheme"]` هم با آن هم‌گام می‌شود؛ بنابراین کاربر با تم ذخیره‌شده‌ی روشن و سیستم تیره، هنگام رفتن به صفحه‌ی جدید لحظه‌ای تم تیره نمی‌بیند.
 - `openLayer`/`closeLayer` کلاس `ar-layer-open` را روی `<html>` نگه می‌دارند (جابه‌جایی توست‌ها در موبایل) و رویدادهای `ar:open`/`ar:close` را روی خود لایه می‌فرستند.
 - `initGalleries` شمارنده‌ی تصویر (`[data-ar-gallery-current]`) را هم‌زمان با نقطه‌ها/تامبنیل‌ها به‌روز می‌کند و `initReveal`/`initShelves` مثل قبل کار می‌کنند.
 - تب‌ها با کلیدهای جهت‌دار و آگاه از RTL کار می‌کنند؛ ورودی‌های واریانت در `product_detail.html` با `form="ar-product-form"` به فرم افزودن متصل شده‌اند.
@@ -569,7 +571,7 @@ ario-icons.css → ar-tokens.css → ar-core.css → ar-components.css → ar-pa
 
 ### 13.5 نسخه‌گذاری استاتیک و Service Worker
 
-- پارامتر `?v=` در `style.html` و `script.html` (فعلاً `2026-12-22a`) و `CACHE_NAME` در `static/sw.js` (فعلاً `ario-shop-v16`) باید همراه هم به‌روز شوند؛ `ar-motion.css` و `ar-motion.js` در `STATIC_ASSETS` ثبت شده‌اند.
+- پارامتر `?v=` در `style.html` و `script.html` (فعلاً `2026-12-29a`) و `CACHE_NAME` در `static/sw.js` (فعلاً `ario-shop-v29`) باید همراه هم به‌روز شوند؛ `ar-motion.css` و `ar-motion.js` در `STATIC_ASSETS` ثبت شده‌اند.
 
 ### 13.6 ابزار QA موشن
 

@@ -689,48 +689,21 @@
     }
 
     /* ----------------------------------------------------------------------
-       Home hero slider — accessible crossfade with pause on hover/focus
+       Home hero slider — accessible crossfade, always auto-advancing.
+       No pause control: the slides rotate on their own, and any manual
+       interaction (swipe / arrow keys) only resets the countdown. The tab
+       being hidden is the sole pause condition.
        ---------------------------------------------------------------------- */
     function initHeroSlider() {
         var rootEl = $("[data-ar-hero-slider]");
         if (!rootEl) return;
 
         var slides = $$("[data-ar-hero-slide]", rootEl);
-        var dots = $$("[data-ar-hero-dot]", rootEl);
         if (slides.length < 2) return;
 
+        var DELAY = 6000;
         var index = Math.max(0, slides.findIndex(function (s) { return s.classList.contains("is-active"); }));
         var timer = 0;
-        var hovering = false;
-        var focusInside = false;
-        var userPaused = false;
-        var manualStopped = false;
-
-        /* Explicit pause / play control (WCAG 2.2.2 & Apple Motion guidance).
-           Created in JS only: without JS autoplay never runs, so none is needed. */
-        var playBtn = null;
-        var ui = $(".ar-hero-ui", rootEl);
-        if (ui) {
-            playBtn = doc.createElement("button");
-            playBtn.type = "button";
-            playBtn.className = "ar-hero-play";
-            playBtn.setAttribute("data-ar-hero-playtoggle", "");
-            playBtn.setAttribute("aria-pressed", "false");
-            playBtn.setAttribute("aria-label", "توقف پخش خودکار اسلایدها");
-            playBtn.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">' +
-                '<path class="ar-pause-bars" d="M3 1.6h2.1v8.8H3zM6.9 1.6H9v8.8H6.9z"/>' +
-                '<path class="ar-pause-play" d="M3.2 1.5L10 6l-6.8 4.5z"/></svg>';
-            ui.insertBefore(playBtn, ui.firstChild);
-        }
-
-        var syncPlayBtn = function () {
-            if (!playBtn) return;
-            var paused = userPaused || manualStopped || reduce.matches;
-            playBtn.setAttribute("aria-pressed", paused ? "true" : "false");
-            var label = paused ? "پخش خودکار اسلایدها" : "توقف پخش خودکار اسلایدها";
-            playBtn.setAttribute("aria-label", label);
-            playBtn.setAttribute("title", label);
-        };
 
         var paint = function (next) {
             index = (next + slides.length) % slides.length;
@@ -740,11 +713,6 @@
                 slide.setAttribute("aria-hidden", active ? "false" : "true");
                 if ("inert" in slide) slide.inert = !active;
             });
-            dots.forEach(function (dot, i) {
-                var active = i === index;
-                dot.classList.toggle("is-active", active);
-                dot.setAttribute("aria-current", active ? "true" : "false");
-            });
         };
 
         var stop = function () {
@@ -753,40 +721,18 @@
 
         var start = function () {
             stop();
-            if (reduce.matches || hovering || userPaused || manualStopped || doc.hidden) return;
-            if (focusInside && doc.activeElement !== playBtn) return;
-            timer = setInterval(function () { paint(index + 1); }, 6800);
+            if (doc.hidden) return;
+            timer = setInterval(function () { paint(index + 1); }, DELAY);
         };
 
-        var goManual = function (next) {
-            manualStopped = true;
-            syncPlayBtn();
+        var goTo = function (next) {
             paint(next);
-            stop();
+            start();
         };
-
-        dots.forEach(function (dot, i) {
-            on(dot, "click", function () { goManual(i); });
-        });
-        var prev = $("[data-ar-hero-prev]", rootEl);
-        var next = $("[data-ar-hero-next]", rootEl);
-        on(prev, "click", function () { goManual(index - 1); });
-        on(next, "click", function () { goManual(index + 1); });
-
-        if (playBtn) {
-            on(playBtn, "click", function () {
-                var isPaused = userPaused || manualStopped;
-                userPaused = !isPaused;
-                manualStopped = false;
-                syncPlayBtn();
-                if (isPaused) start();
-                else stop();
-            });
-        }
 
         on(rootEl, "keydown", function (e) {
-            if (e.key === "ArrowLeft") { e.preventDefault(); goManual(index + 1); }
-            if (e.key === "ArrowRight") { e.preventDefault(); goManual(index - 1); }
+            if (e.key === "ArrowLeft") { e.preventDefault(); goTo(index + 1); }
+            if (e.key === "ArrowRight") { e.preventDefault(); goTo(index - 1); }
         });
 
         /* touch swipe (RTL: swipe to the left reveals the next slide) */
@@ -803,19 +749,12 @@
             var dy = e.changedTouches[0].clientY - touchY;
             if (Math.abs(dx) < 42 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
             if (Date.now() - touchT > 700) return;
-            goManual(dx < 0 ? index + 1 : index - 1);
+            goTo(dx < 0 ? index + 1 : index - 1);
         }, { passive: true });
-        on(rootEl, "mouseenter", function () { hovering = true; stop(); });
-        on(rootEl, "mouseleave", function () { hovering = false; start(); });
-        on(rootEl, "focusin", function () { focusInside = true; if (doc.activeElement !== playBtn) stop(); });
-        on(rootEl, "focusout", function (e) {
-            if (!rootEl.contains(e.relatedTarget)) { focusInside = false; start(); }
-        });
+
         on(doc, "visibilitychange", start);
-        if (reduce.addEventListener) reduce.addEventListener("change", function () { syncPlayBtn(); start(); });
 
         paint(index);
-        syncPlayBtn();
         start();
     }
 
@@ -841,5 +780,5 @@
     if (doc.readyState === "loading") on(doc, "DOMContentLoaded", boot);
     else boot();
 
-    window.ArioMotion = { version: "2026-12-26f" };
+    window.ArioMotion = { version: "2026-12-29a" };
 })();

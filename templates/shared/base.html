@@ -48,11 +48,21 @@
         d.classList.add('is-preloaded');
         var saved = null;
         try { saved = localStorage.getItem('ar-theme'); } catch (e) {}
-        var dark = saved ? saved === 'dark'
+        /* Resolve the theme once and pin it as an explicit data-theme. Setting
+           only "dark" left saved-light users without an attribute, so the
+           system-dark media query painted the new page dark until deferred
+           ar.js ran — the dark flash on mobile navigation. */
+        var dark = saved === 'dark' || saved === 'light'
+            ? saved === 'dark'
             : !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        if (dark) d.setAttribute('data-theme', 'dark');
+        var theme = dark ? 'dark' : 'light';
+        d.setAttribute('data-theme', theme);
         var mt = document.querySelector('meta[name="theme-color"]');
         if (mt) mt.setAttribute('content', dark ? '#191418' : '#e8e3df');
+        /* Keep the UA canvas / scrollbars on the active scheme so view
+           transition cross-fades never reveal a dark backdrop. */
+        var mc = document.querySelector('meta[name="color-scheme"]');
+        if (mc) mc.setAttribute('content', theme);
     })();
     </script>
 

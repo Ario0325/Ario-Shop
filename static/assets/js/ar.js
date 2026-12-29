@@ -110,14 +110,16 @@
             if (vt.ready && vt.ready.then) {
                 vt.ready.then(function () {
                     if (token !== vtToken) return;
+                    /* clip-path on the snapshot pseudo-element is composited
+                       by the GPU: one layer, no layout/paint work per frame. */
                     root.animate(
                         { clipPath: ["circle(0px at " + x + "px " + y + "px)", "circle(" + radius.toFixed(1) + "px at " + x + "px " + y + "px)"] },
-                        { duration: 480, easing: "cubic-bezier(.16, 1, .3, 1)", fill: "both", pseudoElement: "::view-transition-new(root)" }
+                        { duration: 560, easing: "cubic-bezier(.16, 1, .3, 1)", fill: "both", pseudoElement: "::view-transition-new(root)" }
                     );
                 }).catch(function () {});
             }
             if (vt.finished && vt.finished.then) vt.finished.then(done, done);
-            else setTimeout(done, 700);
+            else setTimeout(done, 800);
         };
 
         $$("[data-ar-theme-toggle]").forEach(function (btn) {

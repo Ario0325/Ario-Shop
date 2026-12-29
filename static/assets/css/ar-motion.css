@@ -21,26 +21,35 @@
     animation: none;
 }
 
+/* Cross-document page transition. The old snapshot stays opaque underneath
+   while the new one fades/slides in above it: no moment where both layers
+   are translucent and the UA canvas can show through (that read as a dark
+   flash on mobile). */
 ::view-transition-old(root) {
-    animation: arVtOut 170ms var(--ease-out) both;
+    animation: none;
 }
 ::view-transition-new(root) {
-    animation: arVtIn 380ms var(--ease-out) both;
+    animation: arVtIn 360ms var(--ease-out) both;
     mix-blend-mode: normal;
 }
 
-@keyframes arVtOut {
-    to { opacity: 0; transform: translate3d(0, -8px, 0) scale(.996); }
-}
 @keyframes arVtIn {
-    from { opacity: 0; transform: translate3d(0, 14px, 0) scale(.996); }
+    from { opacity: 0; transform: translate3d(0, 12px, 0) scale(.996); }
     to   { opacity: 1; transform: none; }
 }
 
 /* Theme toggle: circular reveal from the pressed control (View Transitions).
    ar.js adds .ar-theme-vt around startViewTransition() and animates the new
-   root snapshot with clip-path; these rules neutralise the page-transition
-   animations so only the circle reveal plays. */
+   root snapshot with clip-path (compositor-only, 60fps); these rules
+   neutralise the page-transition animations so only the circle reveal plays,
+   and fold the named header / bottom-nav / product snapshots back into the
+   root layer so the whole page reveals as one surface. */
+html.ar-theme-vt .ar-header,
+html.ar-theme-vt .ar-bottomnav,
+html.ar-theme-vt .ar-gallery__slide:first-child img {
+    view-transition-name: none;
+}
+html.ar-theme-vt::view-transition-group(root),
 html.ar-theme-vt::view-transition-old(root),
 html.ar-theme-vt::view-transition-new(root) {
     animation: none !important;

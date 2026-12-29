@@ -1003,71 +1003,6 @@ a.ar-hero-slide__caption:hover .ar-hero-slide__more i { transform: translateX(-4
 }
 .ar-hero-trust i { color: #f4dfc8; font-size: 15px; }
 
-/* dots + arrows: bottom-right over the image, like the mockup.
-   `direction: ltr` keeps dot order 1-2-3; physical `right` pins the group to
-   the image's right edge (inset-inline-start would resolve to the left here). */
-.ar-hero-ui {
-    position: absolute;
-    z-index: 6;
-    bottom: 18px;
-    right: clamp(16px, 2vw, 28px);
-    left: auto;
-    display: flex;
-    flex-direction: row-reverse;
-    align-items: center;
-    gap: 6px;
-    direction: ltr;
-}
-.ar-hero-dots {
-    display: flex;
-    align-items: center;
-    gap: 0;
-}
-.ar-hero-dots button {
-    position: relative;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    cursor: pointer;
-}
-.ar-hero-dots button::after {
-    content: "";
-    position: absolute;
-    inset: 11px;
-    border-radius: 50%;
-    background: rgba(255, 250, 244, .48);
-    transition: transform var(--t-base) var(--ease-spring), background-color var(--t-base);
-}
-.ar-hero-dots button:hover::after { background: rgba(255, 250, 244, .82); }
-.ar-hero-dots button.is-active::after {
-    background: #fff;
-    transform: scale(1.3);
-    box-shadow: 0 0 0 3px rgba(255, 255, 255, .18);
-}
-.ar-hero-arrows {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-.ar-hero-arrows button {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border: 1px solid rgba(255, 250, 244, .34);
-    border-radius: 50%;
-    background: rgba(34, 27, 24, .34);
-    color: #fff;
-    font-size: 12px;
-    transition: background-color var(--t-fast), color var(--t-fast), transform var(--t-fast);
-}
-.ar-hero-arrows button:hover {
-    background: #fff;
-    color: #2a211d;
-    transform: scale(1.06);
-}
-
-
 /* --------------------------------------------------------------------------
    7. Home — two glass promo tiles beside the categories heading
    -------------------------------------------------------------------------- */
@@ -2264,9 +2199,6 @@ a.ar-hero-slide__caption:hover .ar-hero-slide__more i { transform: translateX(-4
     .ar-hero-trust i { font-size: 13px; }
     a.ar-hero-slide__caption { bottom: 44px; inset-inline-start: 14px; gap: 5px; max-width: 88%; }
     .ar-hero-slide__caption strong { font-size: clamp(1.3rem, 1rem + 2.4vw, 1.7rem); }
-    .ar-hero-ui { right: 14px; left: auto; bottom: auto; top: calc(8px + var(--hero-media-h) - 40px); gap: 0; }
-    .ar-hero-arrows { display: none; }
-    .ar-hero-dots button { width: 28px; height: 28px; }
 
     /* promos sit under the categories heading */
     .ar-cats-section { padding-top: 22px; }
@@ -2420,7 +2352,6 @@ a.ar-hero-slide__caption:hover .ar-hero-slide__more i { transform: translateX(-4
         backdrop-filter: none;
         background: #2b2320;
     }
-    .ar-hero-arrows button { -webkit-backdrop-filter: none; backdrop-filter: none; background: #2b2320; }
 }
 
 /* No backdrop-filter support: keep panels opaque enough */
@@ -3901,76 +3832,6 @@ a.ar-hero-slide__caption { bottom: clamp(58px, 5vw, 74px); }
 }
 .ar-hero-trust li { color: rgba(251, 245, 238, .92); font-size: var(--fs-2xs); }
 .ar-hero-trust i { color: #f5d7be; font-size: 15px; }
-
-/* Hero toolbar (Clear Liquid Glass control group over media) */
-.ar-hero-ui {
-    bottom: 22px;
-    right: clamp(24px, 2.6vw, 34px);
-    left: auto;
-    direction: ltr;
-    align-items: center;
-    gap: 4px;
-    padding: 3px 6px;
-    border: 1px solid rgba(255, 255, 255, .28);
-    border-radius: var(--r-pill);
-    background: rgba(26, 18, 24, .56);
-    -webkit-backdrop-filter: var(--blur-clear);
-    backdrop-filter: var(--blur-clear);
-    box-shadow: 0 12px 28px -14px rgba(10, 5, 9, .6), inset 0 1px 0 rgba(255, 255, 255, .18);
-}
-.ar-hero-dots button {
-    position: relative;
-    width: 40px;
-    height: 44px;
-    margin: 0;
-}
-.ar-hero-dots button::before {
-    content: "";
-    position: absolute;
-    inset: 0 -2px;
-}
-.ar-hero-dots button::after {
-    inset: auto;
-    top: 50%;
-    left: 50%;
-    width: 6px;
-    height: 6px;
-    background: rgba(255, 255, 255, .48);
-    transform: translate(-50%, -50%);
-}
-.ar-hero-dots button.is-active::after {
-    width: 18px;
-    height: 6px;
-    border-radius: 99px;
-    background: #ffffff;
-    transform: translate(-50%, -50%);
-    box-shadow: 0 0 0 3px rgba(255, 255, 255, .16);
-    transition: width 260ms var(--ease-out), background-color 200ms, transform 260ms var(--ease-out);
-}
-.ar-hero-arrows { gap: 2px; }
-.ar-hero-arrows button,
-.ar-hero-play {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: #ffffff;
-    font-size: 13px;
-    cursor: pointer;
-    transition: background-color var(--t-fast), color var(--t-fast), transform var(--t-press);
-}
-.ar-hero-play svg { width: 13px; height: 13px; fill: currentColor; }
-.ar-hero-play .ar-pause-play { display: none; }
-.ar-hero-play[aria-pressed="true"] .ar-pause-bars { display: none; }
-.ar-hero-play[aria-pressed="true"] .ar-pause-play { display: block; }
-.ar-hero-arrows button:hover,
-.ar-hero-play:hover { background: rgba(255, 255, 255, .20); color: #fff; transform: none; }
-.ar-hero-arrows button:active,
-.ar-hero-play:active { transform: scale(.92); }
 
 /* --------------------------------------------------------------------------
    L6. Home sections — promos, category arches, shelves, promo duo, band, join
@@ -5795,15 +5656,6 @@ a.ar-stat:hover { border-color: rgba(70, 35, 56, .24); background: var(--surface
     .ar-hero-trust li { font-size: var(--fs-2xs); gap: 5px; }
     .ar-hero-trust i { font-size: 13px; }
 
-    .ar-hero-ui {
-        top: 12px;
-        left: 12px;
-        right: auto;
-        bottom: auto;
-        padding: 2px 4px;
-        direction: ltr;
-    }
-
     /* Mobile promos & categories */
     .ar-cats-section { padding-top: 24px; }
     .ar-cats-head { gap: 14px; margin-bottom: 14px; }
@@ -6037,7 +5889,6 @@ a.ar-stat:hover { border-color: rgba(70, 35, 56, .24); background: var(--surface
     .ar-modal.is-open .ar-modal__dialog,
     .ar-mega.is-open .ar-mega__panel,
     .ar-toast,
-    .ar-hero-ui,
     #scroll-top {
         -webkit-backdrop-filter: none !important;
         backdrop-filter: none !important;
@@ -6421,24 +6272,6 @@ a.ar-hero-slide__caption { display: none; }
 .ar-hero-trust li { color: #4a3c43; }
 .ar-hero-trust i { color: #6b324f; }
 
-/* Carousel controls: compact clear pearl glass pill (no extra live blur) */
-.ar-hero-ui {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: rgba(252, 249, 246, .86);
-    border: 1px solid rgba(255, 255, 255, .90);
-    box-shadow: 0 12px 28px -16px rgba(30, 14, 22, .45), inset 0 1px 0 #ffffff;
-}
-.ar-hero-arrows button,
-.ar-hero-play { color: #3e1b2e; width: 40px; height: 44px; }
-.ar-hero-arrows button:hover,
-.ar-hero-play:hover { background: rgba(62, 27, 46, .08); color: #231b1e; }
-.ar-hero-dots button::after { background: rgba(62, 27, 46, .32); }
-.ar-hero-dots button.is-active::after {
-    background: #3e1b2e;
-    box-shadow: 0 0 0 3px rgba(62, 27, 46, .10);
-}
-
 @media (max-width: 768px) {
     .ar-hero-slider { --hero-min-h: 456px; background: #241a22; }
     .ar-hero-slide__panel {
@@ -6458,16 +6291,6 @@ a.ar-hero-slide__caption { display: none; }
     .ar-hero-slide__actions .ar-btn { min-height: 44px; padding: 9px 14px; }
     .ar-hero-trust { padding-top: 9px; border-top-color: rgba(62, 27, 46, .12); }
     .ar-hero-trust li { color: #4a3c43; }
-    .ar-hero-ui {
-        top: 12px;
-        left: 12px;
-        right: auto;
-        bottom: auto;
-        padding: 1px 4px;
-        background: rgba(252, 249, 246, .88);
-    }
-    .ar-hero-arrows button { display: none; }
-    .ar-hero-play { width: 40px; height: 40px; }
 
     /* PDP: single bottom action bar (Apple-style product page), no double dock */
     body:has(.ar-buybar) .ar-bottomnav { display: none !important; }
@@ -6517,18 +6340,7 @@ a.ar-hero-slide__caption { display: none; }
    L17. Single-row mobile toolbar glass, search overlay contrast & targets
    ========================================================================== */
 
-/* Carousel controls: true 44px targets, compact dot spacing */
-.ar-hero-arrows button,
-.ar-hero-play {
-    width: 44px;
-    height: 44px;
-}
 @media (max-width: 768px) {
-    .ar-hero-play { width: 44px; height: 44px; }
-    .ar-hero-dots { gap: 0; }
-    .ar-hero-dots button { width: 28px; height: 44px; }
-    .ar-hero-dots button::before { inset: 0; }
-
     /* Sticky PLP toolbar: one compact row of frosted chrome glass */
     .ar-toolbar {
         top: 72px;
