@@ -1,0 +1,68 @@
+name: گزارش اشکال
+description: گزارش رفتار نادرست، خطا یا مشکل در فروشگاه یا پنل مدیریت
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        سپاس از وقتی که برای گزارش اشکال می‌گذارید. لطفاً پیش از ثبت، Issues موجود را جستجو کنید.
+        برای آسیب‌پذیری‌های امنیتی هرگز Issue عمومی ثبت نکنید و از لینک گزارش خصوصی در صفحهٔ قبل استفاده کنید.
+  - type: textarea
+    id: description
+    attributes:
+      label: توضیح اشکال
+      description: چه اتفاقی افتاد و چه چیزی انتظار داشتید؟
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: مراحل بازتولید
+      placeholder: |
+        1. به صفحهٔ ... بروید
+        2. روی ... کلیک کنید
+        3. خطای ... نمایش داده می‌شود
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: حوزهٔ مرتبط
+      options:
+        - ویترین فروشگاه (Home / Products)
+        - سبد خرید و کد تخفیف (Cart)
+        - سفارش و پرداخت (Orders)
+        - حساب کاربری و ورود (Accounts)
+        - پنل مدیریت (Admin)
+        - تماس، درباره ما و منو (Contact / About / Menu)
+        - اعلان‌ها و ایمیل (n8n / Telegram)
+        - سئو و سرعت (SEO / Performance)
+        - استقرار (Deployment)
+        - سایر
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: محیط
+      description: مرورگر، دستگاه و نسخهٔ پروژه یا Commit
+      placeholder: Chrome 131 / Android 14 / نسخهٔ c730c18
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: لاگ، تصویر یا خروجی خطا
+      description: خروجی کنسول مرورگر، لاگ سرور یا اسکرین‌شات (در صورت وجود)
+      render: shell
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: بررسی‌های نهایی
+      options:
+        - label: Issues موجود را برای مشکل مشابه جستجو کردم.
+          required: true
+        - label: این گزارش شامل اطلاعات حساس (رمز، توکن یا دادهٔ شخصی) نیست.
+          required: true

@@ -46,7 +46,17 @@ session-*.md
 promt.txt
 *.bak
 *.tmp
+*.orig
+*.rej
 debug_*.py
+
+# Tooling caches and coverage output
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
 
 # n8n: only the proxy setup folder is part of the repo
 n8n/*

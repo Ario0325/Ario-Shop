@@ -1,0 +1,54 @@
+name: درخواست قابلیت
+description: پیشنهاد یک قابلیت، بهبود تجربهٔ کاربری یا تغییر فنی
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: مسئله یا نیاز
+      description: این قابلیت چه مشکلی را حل می‌کند یا چه نیازی را پاسخ می‌دهد؟
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: راه‌حل پیشنهادی
+      description: اگر ایدهٔ مشخصی برای پیاده‌سازی دارید شرح دهید.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: گزینه‌های جایگزین
+      description: راه‌حل‌های دیگری که بررسی کرده‌اید.
+  - type: dropdown
+    id: scope
+    attributes:
+      label: حوزهٔ مرتبط
+      options:
+        - ویترین فروشگاه (Home / Products)
+        - سبد خرید و کد تخفیف (Cart)
+        - سفارش و پرداخت (Orders)
+        - حساب کاربری و ورود (Accounts)
+        - پنل مدیریت (Admin)
+        - تماس، درباره ما و منو (Contact / About / Menu)
+        - اعلان‌ها و ایمیل (n8n / Telegram)
+        - سئو و سرعت (SEO / Performance)
+        - زیرساخت، CI و مستندات
+        - سایر
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: بافت و تصاویر تکمیلی
+      description: اسکرین‌شات، نمونه از سایت‌های مشابه یا هر توضیح دیگری.
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: بررسی نهایی
+      options:
+        - label: Issues موجود را برای درخواست مشابه جستجو کردم.
+          required: true

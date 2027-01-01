@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: گزارش خصوصی آسیب‌پذیری امنیتی
+    url: https://github.com/Ario0325/Ario-Shop/security/advisories/new
+    about: لطفاً آسیب‌پذیری‌های امنیتی را به‌جای Issue عمومی از این مسیر خصوصی گزارش دهید (جزئیات در SECURITY.md).
