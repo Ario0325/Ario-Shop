@@ -58,7 +58,7 @@ class JalaliDateWidget(forms.TextInput):
                 try:
                     jd = jdatetime.datetime.fromgregorian(datetime=value)
                     display_value = f'{jd.year}/{jd.month:02d}/{jd.day:02d}'
-                except:
+                except Exception:
                     display_value = str(value)
         
         # Add Persian date picker class
@@ -122,14 +122,14 @@ class JalaliDateTimeWidget(forms.TextInput):
                         dt = datetime.strptime(value, '%Y-%m-%d')
                         jd = jdatetime.datetime.fromgregorian(datetime=dt)
                         display_value = f'{jd.year}/{jd.month:02d}/{jd.day:02d}'
-                    except:
+                    except Exception:
                         display_value = value
             elif hasattr(value, 'strftime'):
                 # It's a date/datetime object
                 try:
                     jd = jdatetime.datetime.fromgregorian(datetime=value)
                     display_value = f'{jd.year}/{jd.month:02d}/{jd.day:02d} {jd.hour:02d}:{jd.minute:02d}'
-                except:
+                except Exception:
                     display_value = str(value)
         
         # Add Persian date time picker class

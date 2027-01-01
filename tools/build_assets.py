@@ -157,7 +157,6 @@ def minify_css(css: str) -> str:
     buf: list[str] = []          # current prelude / declaration text
     mode = 'prelude'             # prelude | decl-name | decl-value
     decl_name = ''
-    skip_charset = False
 
     def current_block_is_decl() -> bool:
         return bool(stack) and stack[-1]
