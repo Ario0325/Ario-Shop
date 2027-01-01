@@ -13,6 +13,11 @@ updates:
       - dependencies
     commit-message:
       prefix: "chore(deps)"
+    ignore:
+      # Stay on Django 5.2 LTS (supported until April 2028); skip 6.x until the next LTS.
+      - dependency-name: "django"
+        versions:
+          - ">=6.0.0"
     groups:
       python-dependencies:
         patterns:
