@@ -267,7 +267,7 @@
 ## ۸. فهرست فایل‌های تغییر کرده و جدید (خلاصهٔ کامیت)
 
 ### فایل‌های جدید (New)
-- `AUDIT_REPORT.md` (همین فایل گزارش)
+- `docs/reports/AUDIT_REPORT_2026-12.md` (همین فایل گزارش)
 - `Core_Module/tests/test_hardening.py` (۲۴ تست رگرسیون برای معماری، امنیت، سئو و سرعت)
 - `Products_Module/migrations/0005_alter_brand_logo_alter_category_image_and_more.py`
 - `AboutUs_Module/migrations/0004_alter_aboutpage_who_we_are_image_back_and_more.py`

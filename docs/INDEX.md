@@ -33,7 +33,15 @@
 | [`reports/SEO_AUDIT_2026-12.md`](reports/SEO_AUDIT_2026-12.md) | بازبینی سئو (آذر ۱۴۰۵): متا و OG، JSON-LD، sitemap با دامنه ثابت، هاست کانونیکال ۳۰۱، robots و اصلاحات |
 | [`reports/ARCHITECTURE_REVIEW_2026-12.md`](reports/ARCHITECTURE_REVIEW_2026-12.md) | بازبینی معماری و طراحی سیستم (آذر ۱۴۰۵): یافته‌ها، اصلاحات اعمال‌شده (چرخه سفارش، OTP، وبهوک‌ها، schema drift) و پیشنهادهای فاز بعد |
 | [`reports/FULL_REVIEW_BENCHMARK_2026-12.md`](reports/FULL_REVIEW_BENCHMARK_2026-12.md) | بازبینی جامع و بنچمارک (آذر ۱۴۰۵): معماری، دیزاین سیستم، سئو، امنیت، سرعت و UX/UI — نتایج Lighthouse و مرورگر واقعی (قبل/بعد)، تست بار، پروفایل کوئری، اصلاحات LCP/تایپوگرافی/تپ‌تارگت/کش Redis و فهرست اولویت‌دار اقدامات باقی‌مانده |
+| [`reports/AUDIT_REPORT_2026-12.md`](reports/AUDIT_REPORT_2026-12.md) | گزارش جامع ارتقای ظاهری، ممیزی معماری، امنیت، سئو، سرعت و پاک‌سازی کد بلااستفاده (آذر ۱۴۰۵): نتایج تست‌ها، کنترل مهاجرت‌ها، `check --deploy`، ممیزی CSP و Playwright |
 | [`reports/security_audit_report.md`](reports/security_audit_report.md) | گزارش آدیت امنیتی (ژوئن ۲۰۲۶، تاریخی): ۴۳ یافته و اصلاحات انجام‌شده |
+
+## راهنمای اکسپرت‌های WorkBuddy
+
+| سند | توضیح |
+|---|---|
+| [`WORKBUDDY_EXPERTS_GUIDE.md`](WORKBUDDY_EXPERTS_GUIDE.md) | راهنمای مبتدی: اکسپرت و تیم اکسپرت چیست، ۱۰ اکسپرت و تیم `web-guild` چه می‌کنند، نحوه استفاده، ویرایش و پرسش‌های رایج |
+| [`EXPERTS_UPGRADE_REPORT_2027-01.md`](EXPERTS_UPGRADE_REPORT_2027-01.md) | گزارش ارتقای حرفه‌ای اکسپرت‌ها (ژانویه ۲۰۲۷): تحقیق از منابع رسمی، تحلیل شکاف، تغییرات هر اکسپرت، افزودن QA و DevOps، ارتقای تیم به v1.1.0 و منابع |
 
 ## آرشیو (تاریخی — نگهداری نمی‌شود)
 
@@ -47,3 +55,14 @@
 ## بازگشت
 
 - [`README.md`](../README.md) — معرفی پروژه، اجرای لوکال و استقرار
+
+## مستندات مخزن (ریشه)
+
+| سند | توضیح |
+|---|---|
+| [`CONTRIBUTING.md`](../CONTRIBUTING.md) | راهنمای مشارکت: راه‌اندازی، سبک Commit، تست‌ها و چک‌لیست PR |
+| [`SECURITY.md`](../SECURITY.md) | سیاست امنیتی و مسیر گزارش خصوصی آسیب‌پذیری |
+| [`CODE_OF_CONDUCT.md`](../CODE_OF_CONDUCT.md) | قوانین رفتار حرفه‌ای جامعه (Contributor Covenant 2.1) |
+| [`CHANGELOG.md`](../CHANGELOG.md) | تاریخچهٔ تغییرات و نسخه‌ها (Keep a Changelog) |
+| [`LICENSE`](../LICENSE) | مجوز MIT |
+| [`.github/`](../.github/) | گردش‌کار CI، قالب‌های Issue و Pull Request، Dependabot و CODEOWNERS |

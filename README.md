@@ -1,6 +1,42 @@
 # آریو شاپ (Ario Shop)
 
+[![CI](https://github.com/Ario0325/Ario-Shop/actions/workflows/ci.yml/badge.svg)](https://github.com/Ario0325/Ario-Shop/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Django 5.2](https://img.shields.io/badge/Django-5.2-092E20?logo=django&logoColor=white)](https://www.djangoproject.com/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-PythonAnywhere-2ea44f)](https://n8ncloudflare0325.pythonanywhere.com)
+
 فروشگاه اینترنتی فارسی‌زبان و راست‌به‌چپ (RTL) ساخته‌شده با Django 5.2 — کاتالوگ محصولات، سبد خرید، کد تخفیف، سفارش و پرداخت آزمایشی، حساب کاربری با تأیید ایمیل و اعلان‌های ایمیل/تلگرام از طریق n8n.
+
+## فهرست مطالب
+
+- [نمایی از فروشگاه](#نمایی-از-فروشگاه)
+- [معرفی پروژه](#معرفی-پروژه)
+- [امکانات کلیدی](#امکانات-کلیدی)
+- [پشته فناوری](#پشته-فناوری)
+- [ساختار پروژه](#ساختار-پروژه)
+- [اجرای لوکال](#اجرای-لوکال)
+- [متغیرهای محیطی](#متغیرهای-محیطی)
+- [تست‌ها](#تستها)
+- [استقرار روی PythonAnywhere](#استقرار-روی-pythonanywhere)
+- [مستندات](#مستندات)
+- [گزارش‌ها](#گزارشها)
+- [مشارکت و امنیت](#مشارکت-و-امنیت)
+- [مجوز](#مجوز)
+
+## نمایی از فروشگاه
+
+<p align="center">
+  <img src="docs/screenshots/home-desktop.webp" alt="صفحهٔ اصلی آریو شاپ — تم روشن (دسکتاپ)" width="640">
+  <img src="docs/screenshots/home-mobile.webp" alt="صفحهٔ اصلی آریو شاپ — موبایل" width="150">
+</p>
+<p align="center">
+  <img src="docs/screenshots/product-dark.webp" alt="صفحهٔ محصول — تم تاریک" width="420">
+  <img src="docs/screenshots/home-dark.webp" alt="صفحهٔ اصلی — تم تاریک" width="420">
+</p>
+<p align="center">
+  <img src="docs/screenshots/admin-dashboard.webp" alt="داشبورد پنل مدیریت با تاریخ شمسی" width="620">
+</p>
 
 ## معرفی پروژه
 
@@ -51,11 +87,16 @@ Ario/
 ├── templates/          # قالب‌های مشترک (shared) و ادمین
 ├── static/             # CSS/JS/فونت/تصاویر، sw.js
 ├── media/              # فایل‌های آپلودی (در گیت نگهداری می‌شود)
-├── docs/               # مستندات و گزارش‌ها
+├── docs/               # مستندات، گزارش‌ها و اسکرین‌شات‌ها
 ├── n8n/proxy-setup/    # ورکر Cloudflare و راهنمای go-live
 ├── tools/              # اسکریپت‌های QA و بنچمارک
-├── env.example
+├── .github/            # CI، قالب‌های Issue و Pull Request، Dependabot
+├── env.example         # الگوی متغیرهای محیطی
 ├── requirements.txt
+├── pyproject.toml      # پیکربندی لینتر (Ruff)
+├── CONTRIBUTING.md
+├── SECURITY.md
+├── CHANGELOG.md
 └── manage.py
 ```
 
@@ -128,10 +169,15 @@ python manage.py runserver
 ## تست‌ها
 
 ```bash
+python manage.py check
+python manage.py makemigrations --check --dry-run
 python manage.py test --parallel=1
+ruff check .
 ```
 
-۱۰۴ تست در `Cart_Module/tests/` (جریان سبد، AJAX صفحه سبد، کد تخفیف، پرداخت async و چرخه حیات سفارش: idempotency پرداخت، لغو و برگشت موجودی/تخفیف)، `Accounts_Module/tests/` (امنیت OTP، محدودیت تلاش، محدودیت نرخ تأیید کد، بازیابی رمز و ثبت‌نام)، `Contact_Module/tests/` (محدودیت نرخ فرم تماس)، `Core_Module/tests/` (GZip، بندانگشتی‌ها، سئو: متا، JSON-LD، sitemap، robots و هاست کانونیکال، و تست‌های نگهبان دیزاین سیستم: هم‌ترازی توکن‌های تم تاریک، کف اندازه فونت، عدم پنهان‌سازی محتوای LCP با پیش‌بارگذار و احترام به کاهش حرکت) و `Products_Module/tests/` (فیلترها) قرار دارد. تست‌ها روی SQLite و PostgreSQL هر دو پاس می‌شوند.
+۱۵۸ تست در `Cart_Module/tests/` (جریان سبد، AJAX صفحه سبد، کد تخفیف، پرداخت async و چرخه حیات سفارش: idempotency پرداخت، لغو و برگشت موجودی/تخفیف)، `Accounts_Module/tests/` (امنیت OTP، محدودیت تلاش، محدودیت نرخ تأیید کد، بازیابی رمز و ثبت‌نام)، `Contact_Module/tests/` (محدودیت نرخ فرم تماس)، `Core_Module/tests/` (GZip، بندانگشتی‌ها، سئو: متا، JSON-LD، sitemap، robots و هاست کانونیکال، پایپ‌لاین دارایی‌ها، تصاویر، سخت‌سازی و تست‌های نگهبان دیزاین سیستم: هم‌ترازی توکن‌های تم تاریک، کف اندازه فونت، عدم پنهان‌سازی محتوای LCP با پیش‌بارگذار و احترام به کاهش حرکت) و `Products_Module/tests/` (فیلترها) قرار دارد. تست‌ها روی SQLite و PostgreSQL هر دو پاس می‌شوند.
+
+همین بررسی‌ها در هر Push و Pull Request روی شاخهٔ `main` با گردش‌کار [`.github/workflows/ci.yml`](.github/workflows/ci.yml) اجرا می‌شوند: لینتر Ruff، بررسی سیستم Django، کنترل مهاجرت‌های معوق، ۱۵۸ تست و `check --deploy` با تنظیمات تولید.
 
 ## استقرار روی PythonAnywhere
 
@@ -144,7 +190,7 @@ python manage.py test --parallel=1
    git clone https://github.com/Ario0325/Ario-Shop.git Ario   # یا: cd ~/Ario && git pull
    ```
 
-2. **فایل محیط تولید** را در `~/Ario/.env` قرار دهید (بر اساس `env.example`): `DEBUG=False`، `DJANGO_SECRET_KEY` تولیدی، `DB_ENGINE=sqlite3`، `SITE_BASE_URL=https://n8ncloudflare0325.pythonanywhere.com`، ایمیل SMTP و آدرس‌های وبهوک ورکر. مقدار `SECURE_SSL_REDIRECT` را فقط اگر هاست `X-Forwarded-Proto` را درست ارسال می‌کند `True` بگذارید.
+2. **فایل محیط تولید** را در `~/pa.env` بیرون از مخزن قرار دهید (بر اساس `env.example`): `DEBUG=False`، `DJANGO_SECRET_KEY` تولیدی، `DB_ENGINE=sqlite3`، `SITE_BASE_URL=https://n8ncloudflare0325.pythonanywhere.com`، ایمیل SMTP و آدرس‌های وبهوک ورکر. فایل WSGI همین فایل را می‌خواند، پس نیازی به `~/Ario/.env` نیست. مقدار `SECURE_SSL_REDIRECT` را فقط اگر هاست `X-Forwarded-Proto` را درست ارسال می‌کند `True` بگذارید.
 
 3. **محیط مجازی و وابستگی‌ها** (Python 3.13):
 
@@ -164,7 +210,7 @@ python manage.py test --parallel=1
    python manage.py createsuperuser   # فقط اگر با دیتابیس خالی شروع می‌کنید
    ```
 
-5. **تنظیمات Web tab:** Web app از نوع Manual configuration با Python 3.13، مسیر Source code برابر `/home/n8ncloudflare0325/Ario`، مسیر Virtualenv برابر `/home/n8ncloudflare0325/Ario/venv`، و فایل WSGI مطابق نمونه `GO-LIVE.md`. نگاشت‌ها: `/static/` به `/home/n8ncloudflare0325/Ario/staticfiles` و `/media/` به `/home/n8ncloudflare0325/Ario/media`.
+5. **تنظیمات Web tab:** Web app از نوع Manual configuration با Python 3.13، مسیر Source code برابر `/home/n8ncloudflare0325/Ario`، مسیر Virtualenv برابر `/home/n8ncloudflare0325/Ario/venv`، و فایل WSGI مطابق نمونه `GO-LIVE.md`. نگاشت‌ها: **فقط** `/media/` به `/home/n8ncloudflare0325/Ario/media`؛ نگاشت `/static/` را اضافه نکنید چون WhiteNoise فایل‌های استاتیک را از `staticfiles/` با هدر `Cache-Control: immutable` و gzip سرو می‌کند و نگاشت PythonAnywhere این هدرها را از بین می‌برد.
 
 6. **Reload** و بررسی:
 
@@ -173,7 +219,7 @@ python manage.py test --parallel=1
    python manage.py test --parallel=1
    ```
 
-نکته: `db.sqlite3` در گیت نیست؛ برای انتقال داده‌های فعلی فایل `db.sqlite3` را جداگانه در `~/Ario/` آپلود کنید، در غیر این صورت با `migrate` و `createsuperuser` دیتابیس تازه بسازید. پوشه `media/` در گیت نگهداری می‌شود.
+نکته: `db.sqlite3` (همراه با `media/`) به‌عنوان Snapshot استقرار به‌صورت آگاهانه در مخزن نگهداری می‌شود تا با clone یا `git pull` داده‌های فروشگاه هم منتقل شوند؛ `migrate` فقط مهاجرت‌های جدید را اعمال می‌کند. برای ساخت بندانگشتی‌های WebP پس از استقرار، `python manage.py warm_thumbs` را اجرا کنید (پوشهٔ `media/thumbs/` در گیت نیست).
 
 ## مستندات
 
@@ -196,5 +242,18 @@ python manage.py test --parallel=1
 - [`docs/reports/ARCHITECTURE_REVIEW_2026-12.md`](docs/reports/ARCHITECTURE_REVIEW_2026-12.md) — بازبینی معماری و طراحی سیستم (یافته‌ها، اصلاحات و پیشنهادهای فاز بعد)
 - [`docs/reports/SEO_AUDIT_2026-12.md`](docs/reports/SEO_AUDIT_2026-12.md) — بازبینی سئو (متابرها، ساختار داده، sitemap/robots، هاست کانونیکال و اصلاحات)
 - [`docs/reports/FULL_REVIEW_BENCHMARK_2026-12.md`](docs/reports/FULL_REVIEW_BENCHMARK_2026-12.md) — بازبینی جامع و بنچمارک (معماری، دیزاین سیستم، سئو، امنیت، سرعت، UX/UI): نتایج Lighthouse، مرورگر واقعی، تست بار و پروفایل کوئری + اصلاحات اعمال‌شده
+- [`docs/reports/AUDIT_REPORT_2026-12.md`](docs/reports/AUDIT_REPORT_2026-12.md) — گزارش جامع ارتقای ظاهری، ممیزی معماری، امنیت، سئو، سرعت و پاک‌سازی کد بلااستفاده
 - [`docs/reports/security_audit_report.md`](docs/reports/security_audit_report.md) — گزارش آدیت امنیتی (تاریخی، ژوئن ۲۰۲۶)
 - [`docs/archive/`](docs/archive/) — مستندات و گزارش‌های تاریخی (آدیت قدیمی، پلن تقویم شمسی، ورک‌فلوی قدیمی n8n)
+
+## مشارکت و امنیت
+
+- راهنمای مشارکت، قواعد کدنویسی، Commit و اجرای تست‌ها: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- گزارش خصوصی آسیب‌پذیری‌های امنیتی: [`SECURITY.md`](SECURITY.md)
+- قوانین رفتار حرفه‌ای جامعه: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
+- تاریخچهٔ تغییرات و نسخه‌ها: [`CHANGELOG.md`](CHANGELOG.md)
+- قواعد کدنویسی و معماری: [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md)
+
+## مجوز
+
+این پروژه تحت مجوز [MIT](LICENSE) منتشر شده است.
